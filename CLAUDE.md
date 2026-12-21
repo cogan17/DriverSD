@@ -11,8 +11,11 @@ maka lakukan, sebisa mungkin hemat action.
 
 - Rilis di GitHub **hanya pre-rilis** (`prerelease: true`). Jangan pernah membuat
   rilis biasa/stabil.
-- Setiap rilis mengunggah `DriverSD.exe` dan `DriverSD-Tools.exe` hasil build
-  terbaru.
+- Pre-rilis dibuat otomatis oleh `.github/workflows/pre-rilis.yml` setiap kali
+  `Install-SD.ps1`, `launcher/`, atau workflow itu berubah di `Utama` (atau
+  dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`, dan
+  `SHA256SUMS.txt`, dengan tag `v1.0.0-pre.<nomor run>`.
+- EXE tidak di-commit ke repo (ada di `.gitignore`), hanya diunggah ke rilis.
 
 ## Proyek
 

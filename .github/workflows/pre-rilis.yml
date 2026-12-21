@@ -1,0 +1,52 @@
+# Build DriverSD.exe dan DriverSD-Tools.exe, lalu unggah sebagai PRE-RILIS.
+# Sesuai CLAUDE.md: rilis hanya boleh pre-rilis, jangan ubah menjadi rilis biasa.
+name: Pre-rilis
+
+on:
+  push:
+    branches: [Utama]
+    paths:
+      - Install-SD.ps1
+      - launcher/**
+      - .github/workflows/pre-rilis.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pre-rilis
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang MinGW
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+
+      - name: Build EXE
+        run: launcher/build.sh
+
+      - name: Unggah pre-rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.0.0-pre.${{ github.run_number }}
+        run: |
+          sha256sum DriverSD.exe DriverSD-Tools.exe > SHA256SUMS.txt
+          cat > catatan.md <<CATATAN
+          **Pre-rilis**: belum dites penuh di Steam Deck sungguhan. Kalau ada masalah, lampirkan \`C:\ProgramData\DriverSD\DriverSD.log\`.
+
+          - **DriverSD.exe**: semua driver Windows Steam Deck **LCD** (APU, Wi-Fi, Bluetooth, kartu SD, audio) + Steam Deck Tools
+          - **DriverSD-Tools.exe**: Steam Deck Tools saja
+
+          Klik dua kali, setujui UAC, tunggu sampai selesai. Butuh internet (USB-C hub Ethernet atau USB tethering) dan ruang kosong sekitar 3 GB.
+          Kalau SmartScreen muncul: **More info, lalu Run anyway**. Hanya untuk Steam Deck LCD, bukan OLED.
+
+          Commit: ${GITHUB_SHA}
+          CATATAN
+          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe SHA256SUMS.txt \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "DriverSD $TAG" --notes-file catatan.md
