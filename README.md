@@ -61,7 +61,8 @@ saja**. Driver Valve tidak diganti.
   LCD Valve. Versi lain bisa menolak jalan dengan pesan versi tidak cocok.
 - **Jangan memperbarui driver lewat Adrenalin.** Driver umum AMD tidak mendukung
   GPU Steam Deck. DriverSD mematikan pembaruan otomatisnya.
-- Buka dari Start Menu: "AMD Software Adrenalin Edition", setelah restart.
+- Buka dari Start Menu setelah restart: "AMD Software Adrenalin Edition" (atau
+  "AMD Settings", pintasan bawaan AMD ke aplikasi yang sama).
 - Fitur rekam/streaming tidak ikut dipasang (AMD hanya mengizinkannya lewat
   installer lengkap). Fitur lain tergantung dukungan driver Valve.
 - Atur TDP dan kipas dari satu tempat saja: Steam Deck Tools.

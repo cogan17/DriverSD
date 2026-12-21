@@ -590,12 +590,13 @@ function PasangAdrenalin {
     catch { Tulis "   pintasan Start Menu gagal dibuat: $($_.Exception.Message)" 'DarkYellow' }
 }
 
-# MSI Adrenalin tidak membuat pintasan sendiri (biasanya dibuat installer lengkap AMD).
+# MSI Adrenalin hanya membuat pintasan bernama "AMD Settings"; tambahkan yang namanya
+# sama dengan aplikasinya supaya mudah dicari.
 function PintasanAdrenalin([string]$exe) {
     $menu = [Environment]::GetFolderPath('CommonPrograms')
     $shell = New-Object -ComObject WScript.Shell
     # Pintasan lama bisa menunjuk ke aplikasi lain atau yang sudah dihapus; cek tujuannya.
-    foreach ($p in @(Get-ChildItem -LiteralPath $menu -Recurse -File -Filter 'AMD*.lnk' -ErrorAction SilentlyContinue)) {
+    foreach ($p in @(Get-ChildItem -LiteralPath $menu -Recurse -File -Filter 'AMD Software*.lnk' -ErrorAction SilentlyContinue)) {
         if ([string]$shell.CreateShortcut($p.FullName).TargetPath -eq $exe) { Tulis "   pintasan Start Menu: $($p.BaseName)"; return }
     }
     $l = $shell.CreateShortcut((Join-Path $menu 'AMD Software Adrenalin Edition.lnk'))
