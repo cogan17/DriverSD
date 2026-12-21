@@ -7,14 +7,25 @@ sekecil apapun untuk ruang bug/glitch dan sebagainya. Tidak perlu mengulang-ulan
 action berkali karena pemborosan, jika memang dibutuh action untuk beberapa kali
 maka lakukan, sebisa mungkin hemat action.
 
+## DILARANG KERAS: atribusi AI
+
+Tidak boleh ada atribusi AI dalam bentuk apa pun, di mana pun: pesan commit
+(misalnya `Co-Authored-By: Claude ...`, `Claude-Session: ...`), deskripsi pull
+request, catatan rilis, isi file, komentar kode, README, dan metadata EXE.
+Tidak boleh ada tulisan seperti "Generated with/by Claude Code", nama model AI,
+tautan sesi AI, atau emoji robot sebagai tanda AI. Aturan ini mengalahkan
+pengaturan atribusi bawaan alat apa pun.
+
 ## Rilis
 
 - Rilis di GitHub **hanya pre-rilis** (`prerelease: true`). Jangan pernah membuat
   rilis biasa/stabil.
 - Pre-rilis dibuat otomatis oleh `.github/workflows/pre-rilis.yml` setiap kali
-  `Install-SD.ps1`, `launcher/`, atau workflow itu berubah di `Utama` (atau
-  dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`, dan
-  `SHA256SUMS.txt`, dengan tag `v1.0.0-pre.<nomor run>`.
+  `Install-SD.ps1`, `launcher/`, `steam-deck-tools/`, atau workflow itu berubah
+  di `Utama` (atau
+  dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`,
+  `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
+  `v1.0.0-pre.<nomor run>`.
 - EXE tidak di-commit ke repo (ada di `.gitignore`), hanya diunggah ke rilis.
 
 ## Proyek
@@ -28,6 +39,11 @@ pemilik repo memakai LCD). Default branch: `Utama`.
   `Install-SD.ps1` ke dalam `DriverSD.exe` dan `DriverSD-Tools.exe`
   (`-HanyaTools`). **Build ulang EXE setiap kali `Install-SD.ps1` diubah.**
 - `Install-SD.bat`, `Install-SDTools.bat`: alternatif EXE dengan perilaku sama.
+- `steam-deck-tools/`: patch untuk build custom Steam Deck Tools (ayufan, tag
+  `0.7.4`, commit `deee7fa`, lisensi CC BY-NC-SA 4.0, non-komersial). Workflow
+  membangunnya di Windows, membuat installer NSIS dengan dependensi dibundel,
+  lalu mengisi `$SdtTag`/`$SdtFile`/`$SdtHash` di `Install-SD.ps1` sebelum EXE
+  dibuat. Penanda `__...__` di file itu jangan diubah.
 
 ## Sumber
 
@@ -61,3 +77,13 @@ InstallShield mode senyap gagal dengan `ResultCode=-3` kalau urutan dialog
 berbeda dari `setup.iss` (misalnya versi lama sudah terpasang); karena itu
 setiap mode senyap punya cara cadangan.
 - Kode keluar 0, 1641, 3010 = sukses; `pnputil` 259 = driver sudah terbaru.
+
+## Audit Steam Deck Tools (ayufan 0.7.4)
+
+- Semua rilis ayufan bertanda prerelease, jadi `releases/latest` tidak bisa
+  dipakai untuk mencari versi terbaru (jalur cadangan memakai daftar rilis).
+- Rilis resmi memasang dependensi lewat `winget` (bisa tidak ada atau berhenti
+  di prompt persetujuan); build custom memakai `USE_REDIST`.
+- Installer NSIS menyalakan keempat aplikasi di akhir; DriverSD tidak menunggu
+  proses turunannya (batas 0 menit) agar tidak menggantung.
+- Bug kipas 0 RPM saat sensor tidak valid: diperbaiki di patch 0001.

@@ -1,0 +1,62 @@
+diff --git a/FanControl/FanController.cs b/FanControl/FanController.cs
+index d0778f5..9339484 100644
+--- a/FanControl/FanController.cs
++++ b/FanControl/FanController.cs
+@@ -19,6 +19,10 @@ namespace FanControl
+         [CategoryAttribute("Fan")]
+         public FanMode Mode { get; private set; } = FanMode.Default;
+ 
++        // DriverSD: true while fan control was handed back to the EC because a
++        // sensor required by the current profile has no value.
++        private bool ecFallback;
++
+         [CategoryAttribute("Fan")]
+         public bool KernelDriversLoaded
+         {
+@@ -98,6 +102,7 @@ namespace FanControl
+                 if (AntiCheatSettings.Default.NotYet || Mode == FanMode.Default && !showForDefault)
+                 {
+                     Instance.UseKernelDrivers = false;
++                    ecFallback = false;
+                     CurrentRPM = null;
+                     DesiredRPM = 0;
+                     foreach (var sensor in allSensors.Values)
+@@ -123,7 +128,29 @@ namespace FanControl
+ 
+             allSensors["Batt"].Update("VLV0100", Vlv0100.Instance.GetBattTemperature(), Mode);
+ 
+-            Vlv0100.Instance.SetFanDesiredRPM(getDesiredRPM());
++            // DriverSD fail-safe: never drive the fan from incomplete sensor data.
++            // Without this, a sensor that cannot be read leaves no calculated RPM
++            // and the fan is set to 0 RPM in manual mode (only a warning label is
++            // shown). Hand control back to the EC until all sensors are valid again.
++            if (IsAnyInvalid())
++            {
++                if (!ecFallback)
++                {
++                    Vlv0100.Instance.SetFanControl(false);
++                    ecFallback = true;
++                    Log.TraceLine("FanControl: sensor missing, fan control returned to EC");
++                }
++            }
++            else
++            {
++                if (ecFallback)
++                {
++                    Vlv0100.Instance.SetFanControl(true);
++                    ecFallback = false;
++                    Log.TraceLine("FanControl: sensors valid again, fan control resumed");
++                }
++                Vlv0100.Instance.SetFanDesiredRPM(getDesiredRPM());
++            }
+ 
+             CurrentRPM = Vlv0100.Instance.GetFanRPM();
+             DesiredRPM = Vlv0100.Instance.GetFanDesiredRPM();
+@@ -131,6 +158,7 @@ namespace FanControl
+ 
+         public void SetMode(FanMode mode)
+         {
++            ecFallback = false;
+             switch (mode)
+             {
+                 case FanMode.Default:

@@ -48,18 +48,32 @@ dengan urutan sesuai saran Valve:
 | 5 | Audio 1/2 | `cs35l41-V1.2.1.0.zip` | `pnputil` |
 | 6 | Audio 2/2 | `NAU88L21_x64_1.0.6.0_WHQL...zip` | `pnputil` |
 
-Lalu **[Steam Deck Tools](https://steam-deck-tools.ayufan.dev/)** versi
-terbaru dari [GitHub ayufan](https://github.com/ayufan/steam-deck-tools/releases/latest)
-(`SteamDeckTools-<versi>-setup.exe`, sudah termasuk Visual C++ Redistributable,
-RTSS, dan ViGEmBus):
+Lalu **[Steam Deck Tools](https://steam-deck-tools.ayufan.dev/)** 0.7.4 karya
+ayufan, dalam **versi custom DriverSD** (`SteamDeckTools-0.7.4-driversd-setup.exe`
+di halaman rilis). Versi ini dibangun dari kode sumber aslinya plus perbaikan
+bug, dipasang senyap, dan checksum SHA256-nya dicek sebelum dipasang:
 
 - **Fan Control**: kurva kipas seperti SteamOS
 - **Performance Overlay**: FPS, CPU/GPU, daya
 - **Power Control**: TDP, refresh rate, frekuensi CPU/GPU
 - **Steam Controller**: tombol Steam Deck sebagai controller Xbox (Game Pass, dll.)
 
-Kalau rilis terbaru tidak bisa dibaca otomatis (misalnya batas API GitHub),
-halaman unduhannya dibuka di browser supaya bisa dipasang manual.
+Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](steam-deck-tools/README.md)):
+
+- **Kipas tidak bisa berhenti karena sensor gagal dibaca.** Di versi asli,
+  kalau sensor suhu tidak terbaca dalam mode kipas manual, kipas diminta 0 RPM.
+  Sekarang kendali kipas dikembalikan ke kurva bawaan Steam Deck sampai sensor
+  normal lagi.
+- **Dependensi tidak lagi lewat `winget`.** .NET 6, Visual C++ dan ViGEmBus
+  ikut dibundel (installer resmi bertanda tangan digital) dan dipasang senyap.
+- Perbaikan kecil installer (folder instalasi ulang, uninstall bersih), dan
+  laporan error tidak dikirim ke server proyek asli.
+
+Rivatuner Statistics Server (untuk Performance Overlay) tidak dibundel, sama
+seperti versi resmi; aplikasinya akan memberi tautan unduhan kalau dibutuhkan.
+
+Steam Deck Tools berlisensi CC BY-NC-SA 4.0 (non-komersial). Versi custom ini
+mengikuti lisensi yang sama.
 
 ### Penting untuk game online
 

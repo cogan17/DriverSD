@@ -1,0 +1,127 @@
+diff --git a/scripts/SteamDeckTools_Setup.nsi b/scripts/SteamDeckTools_Setup.nsi
+index aa11e67..e6be6cb 100644
+--- a/scripts/SteamDeckTools_Setup.nsi
++++ b/scripts/SteamDeckTools_Setup.nsi
+@@ -16,14 +16,14 @@
+   Unicode true
+ 
+   ;Name and file
+-  Name "Windows Deck Tools for Steam Deck"
++  Name "Windows Deck Tools for Steam Deck (DriverSD custom)"
+   OutFile "${OUTPUT_FILE}"
+ 
+   ;Default installation folder
+   InstallDir "$PROGRAMFILES64\SteamDeckTools"
+   
+-  ;Get installation folder from registry if available
+-  InstallDirRegKey HKCU "Software\SteamDeckTools" ""
++  ;DriverSD: the folder is stored in HKLM (64-bit view) by the main section,
++  ;so it is read back in .onInit instead of with InstallDirRegKey HKCU.
+ 
+   ;Request application privileges for Windows Vista
+   RequestExecutionLevel admin
+@@ -33,7 +33,7 @@
+   VIFileVersion "${VERSION}.0"
+   VIAddVersionKey "FileVersion" "${VERSION}"
+   VIAddVersionKey "LegalCopyright" "(C) Kamil Trzciński 2022."
+-  VIAddVersionKey "FileDescription" "Windows Deck Tools for Steam Deck"
++  VIAddVersionKey "FileDescription" "Windows Deck Tools for Steam Deck (DriverSD custom)"
+ 
+ ;--------------------------------
+ ;Interface Settings
+@@ -160,10 +160,9 @@
+ ;Installer Sections
+ 
+ Section "" ShutdownTools
+-  ; Shutdown existing processes
+-  #!if /FileExists "$INSTDIR\Updater.exe"
++  ; Shutdown existing processes (only when a previous installation exists)
++  IfFileExists "$INSTDIR\Updater.exe" 0 +2
+     ExecWait '"$INSTDIR\Updater.exe" -uninstall'
+-  #!endif
+ SectionEnd
+ 
+ Section "Windows Deck Tools for Steam Deck" SteamDeckTools
+@@ -184,11 +183,20 @@ Section "Windows Deck Tools for Steam Deck" SteamDeckTools
+ 
+   ; Create entry in Programs
+   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SteamDeckTools" \
+-                   "DisplayName" "Windows Deck Tools for Steam Deck - ${VERSION}"
++                   "DisplayName" "Windows Deck Tools for Steam Deck - ${VERSION} (DriverSD custom)"
+   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SteamDeckTools" \
+                    "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
+   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SteamDeckTools" \
+                    "QuietUninstallString" "$\"$INSTDIR\Uninstall.exe$\" /S"
++  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SteamDeckTools" \
++                   "DisplayVersion" "${VERSION}"
++  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SteamDeckTools" \
++                   "Publisher" "Kamil Trzcinski (modified by DriverSD)"
++
++  ; DriverSD: this modified build must not report errors to the upstream
++  ; project's error tracker (Sentry); see CommonHelpers/Log.cs.
++  FileOpen $0 "$INSTDIR\DisableSentryTracking.txt" w
++  FileClose $0
+ SectionEnd
+ 
+ Section "Desktop Shortcut" DesktopShortcut
+@@ -210,10 +218,13 @@ Section "Programs Folder Shortcut" ProgramsShortcut
+ SectionEnd
+ 
+ !ifdef USE_REDIST
++  ; DriverSD: bundled, fully silent dependencies. The upstream release uses
++  ; USE_WINGET, which fails when winget is missing and can stop at winget's
++  ; source-agreement prompt. Redist files are downloaded by the build workflow.
+   Section "Visual Studio Runtime" VisualStudioRuntime
+     SetOutPath "$INSTDIR\Redist"
+     File "Redist\vc_redist.x64.exe"
+-    ExecWait '"$INSTDIR\Redist\vc_redist.x64.exe" /passive /norestart'
++    ExecWait '"$INSTDIR\Redist\vc_redist.x64.exe" /install /quiet /norestart'
+   SectionEnd
+ 
+   Section "ViGEmBus Setup 1.21.442" ViGEmBus
+@@ -222,10 +233,10 @@ SectionEnd
+     ExecWait '"$INSTDIR\Redist\ViGEmBus_1.21.442_x64_x86_arm64.exe" /quiet /norestart'
+   SectionEnd
+ 
+-  Section ".NET Desktop Runtime 6.0.11" DotNetRuntime
++  Section ".NET Desktop Runtime 6.0" DotNetRuntime
+     SetOutPath "$INSTDIR\Redist"
+-    File "Redist\windowsdesktop-runtime-6.0.11-win-x64.exe"
+-    ExecWait '"$INSTDIR\Redist\windowsdesktop-runtime-6.0.11-win-x64.exe" /passive /norestart'
++    File "Redist\windowsdesktop-runtime-win-x64.exe"
++    ExecWait '"$INSTDIR\Redist\windowsdesktop-runtime-win-x64.exe" /install /quiet /norestart'
+   SectionEnd
+ !endif
+ 
+@@ -261,6 +272,12 @@ SectionEnd
+ 
+ Function .onInit
+ 
++  ; DriverSD: reuse the folder of an existing installation (HKLM, 64-bit view)
++  SetRegView 64
++  ReadRegStr $0 HKLM "Software\SteamDeckTools" ""
++  StrCmp $0 "" +2
++    StrCpy $INSTDIR $0
++
+   !insertmacro MUI_LANGDLL_DISPLAY
+ 
+ FunctionEnd
+@@ -297,6 +314,10 @@ Section "Uninstall"
+   ExecWait '"$INSTDIR\Updater.exe" -uninstall'
+ 
+   Delete "$INSTDIR\*"
++  ; DriverSD: remove bundled installers and the folder itself when empty
++  ; (never RMDir /r $INSTDIR: it may have been set to a shared folder)
++  RMDir /r "$INSTDIR\Redist"
++  RMDir "$INSTDIR"
+   Delete "$DESKTOP\Fan Control.lnk"
+   Delete "$DESKTOP\Performance Overlay.lnk"
+   Delete "$DESKTOP\Power Control.lnk"
+@@ -318,6 +339,7 @@ SectionEnd
+ 
+ Function un.onInit
+ 
++  SetRegView 64
+   !insertmacro MUI_UNGETLANGUAGE
+   
+ FunctionEnd

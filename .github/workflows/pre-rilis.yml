@@ -1,4 +1,5 @@
-# Build DriverSD.exe dan DriverSD-Tools.exe, lalu unggah sebagai PRE-RILIS.
+# Build Steam Deck Tools custom, DriverSD.exe dan DriverSD-Tools.exe, lalu unggah
+# sebagai PRE-RILIS.
 # Sesuai CLAUDE.md: rilis hanya boleh pre-rilis, jangan ubah menjadi rilis biasa.
 name: Pre-rilis
 
@@ -8,6 +9,7 @@ on:
     paths:
       - Install-SD.ps1
       - launcher/**
+      - steam-deck-tools/**
       - .github/workflows/pre-rilis.yml
   workflow_dispatch:
 
@@ -18,14 +20,113 @@ concurrency:
   group: pre-rilis
   cancel-in-progress: false
 
+env:
+  SDT_REPO: https://github.com/ayufan/steam-deck-tools
+  SDT_TAG: 0.7.4
+  SDT_COMMIT: deee7fa887c2864ee3b54eba2c32b2f58b547349
+  SDT_FILE: SteamDeckTools-0.7.4-driversd-setup.exe
+
 jobs:
-  build:
+  steam-deck-tools:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # Sumber ayufan dan file patch memakai akhir baris LF; tanpa ini Git di
+      # Windows mengubahnya ke CRLF dan git apply gagal.
+      - name: Matikan konversi akhir baris
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - name: Ambil sumber Steam Deck Tools (commit tetap)
+        run: |
+          git clone --branch $env:SDT_TAG --depth 1 $env:SDT_REPO sdt
+          $sha = git -C sdt rev-parse HEAD
+          if ($sha -ne $env:SDT_COMMIT) { throw "Tag $env:SDT_TAG menunjuk $sha, bukan $env:SDT_COMMIT" }
+
+      - name: Terapkan patch DriverSD
+        run: |
+          Get-ChildItem steam-deck-tools/patches/*.patch | Sort-Object Name | ForEach-Object {
+            git -C sdt apply --whitespace=nowarn $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Patch gagal: $($_.Name)" }
+            Write-Host "diterapkan: $($_.Name)"
+          }
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Build dan tes
+        working-directory: sdt
+        run: |
+          dotnet restore
+          if ($LASTEXITCODE -ne 0) { throw 'restore gagal' }
+          dotnet build --configuration Release --no-restore --output "SteamDeckTools-$env:SDT_TAG/" "/property:Version=$env:SDT_TAG" "/property:ExtraDefineConstants=PRODUCTION_BUILD"
+          if ($LASTEXITCODE -ne 0) { throw 'build gagal' }
+          dotnet test --no-restore --verbosity normal
+          if ($LASTEXITCODE -ne 0) { throw 'tes gagal' }
+          foreach ($a in 'FanControl', 'PerformanceOverlay', 'PowerControl', 'SteamController', 'Updater') {
+            if (-not (Test-Path "SteamDeckTools-$env:SDT_TAG/$a.exe")) { throw "$a.exe tidak ada di hasil build" }
+          }
+
+      - name: Unduh dependensi resmi dan cek tanda tangan
+        working-directory: sdt/scripts
+        run: |
+          New-Item -ItemType Directory -Force Redist | Out-Null
+          $unduh = @(
+            @{ Url = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'; File = 'vc_redist.x64.exe'; Penanda = 'Microsoft' },
+            @{ Url = 'https://aka.ms/dotnet/6.0/windowsdesktop-runtime-win-x64.exe'; File = 'windowsdesktop-runtime-win-x64.exe'; Penanda = 'Microsoft' },
+            @{ Url = 'https://github.com/ViGEm/ViGEmBus/releases/download/v1.21.442.0/ViGEmBus_1.21.442_x64_x86_arm64.exe'; File = 'ViGEmBus_1.21.442_x64_x86_arm64.exe'; Penanda = '' }
+          )
+          foreach ($u in $unduh) {
+            $f = Join-Path Redist $u.File
+            Invoke-WebRequest -Uri $u.Url -OutFile $f -UseBasicParsing
+            $sig = Get-AuthenticodeSignature -FilePath $f
+            Write-Host "$($u.File): $($sig.Status) - $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "Tanda tangan $($u.File) tidak valid: $($sig.Status)" }
+            if ($u.Penanda -and $sig.SignerCertificate.Subject -notlike "*$($u.Penanda)*") { throw "Penanda tangan $($u.File) bukan $($u.Penanda)" }
+          }
+
+      - name: Buat installer (NSIS)
+        working-directory: sdt/scripts
+        run: |
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'pasang NSIS gagal' }
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' /V3 /DUSE_REDIST "/DVERSION=$env:SDT_TAG" "/DBUILD_DIR=..\SteamDeckTools-$env:SDT_TAG" "/DOUTPUT_FILE=..\..\$env:SDT_FILE" SteamDeckTools_Setup.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'makensis gagal' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdt-setup
+          path: ${{ env.SDT_FILE }}
+          if-no-files-found: error
+
+  rilis:
+    needs: steam-deck-tools
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdt-setup
+
       - name: Pasang MinGW
         run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+
+      - name: Isi data rilis ke Install-SD.ps1
+        env:
+          TAG: v1.0.0-pre.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          HASH=$(sha256sum "$SDT_FILE" | cut -d' ' -f1)
+          for p in __DRIVERSD_TAG__ __SDT_FILE__ __SDT_SHA256__; do
+            test "$(grep -c "'$p'" Install-SD.ps1)" -eq 1 || { echo "penanda $p tidak ditemukan tepat sekali"; exit 1; }
+          done
+          sed -i "s/'__DRIVERSD_TAG__'/'$TAG'/; s/'__SDT_FILE__'/'$SDT_FILE'/; s/'__SDT_SHA256__'/'$HASH'/" Install-SD.ps1
+          grep -nE "^\\\$Sdt(Tag|File|Hash) " Install-SD.ps1
 
       - name: Build EXE
         run: launcher/build.sh
@@ -35,18 +136,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: v1.0.0-pre.${{ github.run_number }}
         run: |
-          sha256sum DriverSD.exe DriverSD-Tools.exe > SHA256SUMS.txt
+          sha256sum DriverSD.exe DriverSD-Tools.exe "$SDT_FILE" > SHA256SUMS.txt
           cat > catatan.md <<CATATAN
           **Pre-rilis**: belum dites penuh di Steam Deck sungguhan. Kalau ada masalah, lampirkan \`C:\ProgramData\DriverSD\DriverSD.log\`.
 
           - **DriverSD.exe**: semua driver Windows Steam Deck **LCD** (APU, Wi-Fi, Bluetooth, kartu SD, audio) + Steam Deck Tools
           - **DriverSD-Tools.exe**: Steam Deck Tools saja
+          - **${SDT_FILE}**: Steam Deck Tools ${SDT_TAG} versi custom DriverSD (dipakai otomatis oleh kedua EXE di atas). Dimodifikasi dari karya Kamil Trzcinski (ayufan), lisensi CC BY-NC-SA 4.0, non-komersial. Daftar perubahan: steam-deck-tools/README.md di repo.
 
           Klik dua kali, setujui UAC, tunggu sampai selesai. Butuh internet (USB-C hub Ethernet atau USB tethering) dan ruang kosong sekitar 3 GB.
           Kalau SmartScreen muncul: **More info, lalu Run anyway**. Hanya untuk Steam Deck LCD, bukan OLED.
 
           Commit: ${GITHUB_SHA}
           CATATAN
-          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe SHA256SUMS.txt \
+          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe "$SDT_FILE" SHA256SUMS.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "DriverSD $TAG" --notes-file catatan.md

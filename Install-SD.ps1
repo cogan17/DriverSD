@@ -257,24 +257,57 @@ function PasangRtkBt($inf) {
     PasangInf (Join-Path $tujuan $inf.Name)
 }
 
+# Steam Deck Tools versi custom DriverSD (lihat steam-deck-tools/README.md):
+# dibangun dari sumber ayufan 0.7.4 dengan patch pengaman kipas dan installer
+# yang memasang dependensinya sendiri secara senyap. Nilai di bawah diisi oleh
+# workflow rilis saat EXE dibuat; di build lokal tetap berupa penanda.
+$SdtTag  = '__DRIVERSD_TAG__'
+$SdtFile = '__SDT_FILE__'
+$SdtHash = '__SDT_SHA256__'
+
 function PasangTools {
-    $halaman = 'https://github.com/ayufan/steam-deck-tools/releases/latest'
-    $aset = $null
+    if ($SdtTag -notlike '__*' -and $SdtFile -notlike '__*' -and $SdtHash -match '^[0-9a-fA-F]{64}$') {
+        $url = "https://github.com/cogan17/DriverSD/releases/download/$SdtTag/$SdtFile"
+        $exe = Join-Path $Kerja $SdtFile
+        Tulis "   versi custom DriverSD ($SdtFile)"
+        Tulis '   mengunduh...'
+        Unduh $url $exe
+        $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+        if ($hash -ne $SdtHash.ToUpperInvariant()) {
+            Remove-Item -LiteralPath $exe -Force
+            throw "Checksum installer tidak cocok (didapat $hash). File dihapus; coba lagi."
+        }
+        Tulis '   checksum SHA256 cocok'
+        Tulis '   memasang (senyap, termasuk .NET 6, VC++ dan ViGEmBus)...'
+        # Installer menyalakan keempat aplikasi di akhir; aplikasi itu terus
+        # berjalan, jadi proses turunannya tidak ditunggu (batas 0 menit).
+        CekKode (Jalankan $exe '/S' $Kerja 0) $SdtFile
+        return
+    }
+
+    # Cadangan (build lokal): installer resmi ayufan, dipasang interaktif.
+    # Semua rilis ayufan bertanda prerelease, jadi /releases/latest tidak bisa
+    # dipakai; ambil rilis terbaru dari daftar lengkap.
+    $halaman = 'https://github.com/ayufan/steam-deck-tools/releases'
+    $aset = $null; $versi = ''
     try {
-        $rilis = Invoke-RestMethod -Uri 'https://api.github.com/repos/ayufan/steam-deck-tools/releases/latest' -UseBasicParsing -Headers @{ 'User-Agent' = 'DriverSD' }
-        $aset  = $rilis.assets | Where-Object { $_.name -like 'SteamDeckTools-*-setup.exe' } | Select-Object -First 1
-    } catch { }
+        $daftar = Invoke-RestMethod -Uri 'https://api.github.com/repos/ayufan/steam-deck-tools/releases?per_page=30' -UseBasicParsing -Headers @{ 'User-Agent' = 'DriverSD' }
+        foreach ($r in @($daftar | Where-Object { -not $_.draft } | Sort-Object { [datetime]$_.published_at } -Descending)) {
+            $aset = $r.assets | Where-Object { $_.name -like 'SteamDeckTools-*-setup.exe' } | Select-Object -First 1
+            if ($aset) { $versi = $r.tag_name; break }
+        }
+    } catch { $aset = $null }
     if (-not $aset) {
         Tulis '   rilis terbaru tidak bisa dibaca otomatis; membuka halaman unduhan di browser...' 'DarkYellow'
         try { Start-Process $halaman } catch { }
         throw "Unduh SteamDeckTools-<versi>-setup.exe dari $halaman lalu jalankan."
     }
-    Tulis "   versi $($rilis.tag_name)"
+    Tulis "   versi resmi $versi"
     $exe = Join-Path $Kerja $aset.name
     Tulis '   mengunduh...'
     Unduh $aset.browser_download_url $exe
-    Tulis '   menjalankan installer...'
-    CekKode (Jalankan $exe '' $Kerja 5) $aset.name
+    Tulis '   menjalankan installer (klik Next sampai selesai)...'
+    CekKode (Jalankan $exe '' $Kerja 0) $aset.name
 }
 
 function Tanya([string]$pesan, [bool]$bawaan) {
