@@ -5,14 +5,22 @@ plus [Steam Deck Tools](https://steam-deck-tools.ayufan.dev/).
 
 | File | Isi |
 |------|-----|
-| **`Install-SD.bat`** | Semua driver LCD + Steam Deck Tools |
-| **`Install-SDTools.bat`** | Steam Deck Tools saja (driver sudah terpasang) |
+| **`DriverSD.exe`** | Semua driver LCD + Steam Deck Tools |
+| **`DriverSD-Tools.exe`** | Steam Deck Tools saja (driver sudah terpasang) |
+
+Unduh EXE dari halaman [Releases](https://github.com/cogan17/DriverSD/releases)
+(saat ini masih **pre-release**). EXE berdiri sendiri: script sudah ada di dalamnya.
+`Install-SD.bat` dan `Install-SDTools.bat` adalah alternatif yang sama persis
+kalau EXE diblokir antivirus.
 
 ## Cara pakai
 
-1. Unduh repo ini (tombol **Code → Download ZIP**) lalu ekstrak.
-2. Klik dua kali **`Install-SD.bat`** dan setujui permintaan Administrator.
+1. Unduh **`DriverSD.exe`** dari [Releases](https://github.com/cogan17/DriverSD/releases).
+2. Klik dua kali dan setujui permintaan Administrator (UAC).
 3. Tunggu sampai selesai, lalu pilih restart.
+
+Kalau Windows SmartScreen muncul ("Windows protected your PC"), klik
+**More info → Run anyway**. EXE ini belum ditandatangani digital.
 
 Perlu internet. Karena driver Wi-Fi belum ada, pakai USB-C hub dengan port
 Ethernet, atau USB tethering dari HP.
@@ -61,13 +69,28 @@ Disarankan juga melepas SWICD, GlosSI, dan HidHide kalau terpasang.
 
 ## Opsi lanjutan
 
+Dari Command Prompt (EXE dan BAT menerima opsi yang sama):
+
 ```bat
-Install-SD.bat -TanpaTools      :: driver saja, tanpa Steam Deck Tools
-Install-SD.bat -TanpaRestart    :: jangan tawarkan restart
+DriverSD.exe -TanpaTools        :: driver saja, tanpa Steam Deck Tools
+DriverSD.exe -TanpaRestart      :: jangan tawarkan restart
 ```
 
-File unduhan disimpan di `%TEMP%\DriverSD` (beserta log `DriverSD.log`).
-Kalau dijalankan ulang, file yang sudah lengkap tidak diunduh lagi.
+File kerja ada di `C:\ProgramData\DriverSD`. Unduhan sekitar 700 MB, butuh
+ruang kosong sekitar 3 GB. Kalau ada yang gagal, jalankan ulang: file yang sudah
+lengkap tidak diunduh lagi. Kalau semua berhasil, file unduhan dihapus otomatis
+dan hanya log `DriverSD.log` yang disimpan.
+
+## Membuat EXE
+
+Di Linux dengan MinGW (`apt install gcc-mingw-w64-x86-64`):
+
+```bash
+launcher/build.sh
+```
+
+Script `Install-SD.ps1` ditanam ke dalam EXE, jadi build ulang setiap kali
+script diubah.
 
 ## Catatan
 
