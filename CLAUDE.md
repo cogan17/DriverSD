@@ -101,6 +101,8 @@ setiap mode senyap punya cara cadangan.
   2.1.101.10550; Adrenalin terpasang. Kode 43 pada GPU muncul tepat sesudah APU
   dipasang ulang dan hilang sesudah restart (log AMD: "Reboot is required" walau
   kode keluarnya 0), jadi itu bukan kegagalan.
+- 2026-12-22, dikonfirmasi pemilik di pre.10: aplikasi Adrenalin terbuka dan kartu SD
+  terbaca di Windows.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
