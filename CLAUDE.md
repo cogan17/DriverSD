@@ -70,7 +70,7 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 | APU | `Setup.exe` interaktif (butuh klik) | `Setup.exe -INSTALL -LOG` senyap, lalu dicek GPU benar-benar "AMD Custom GPU 0405"; kalau tidak, installer biasa |
 | Wi-Fi | `Install.bat` menulis log ke `C:\setup.log` dan tidak memeriksa hasil; `setup.iss` direkam untuk versi 3.00.0036, paketnya 3.00.0039 | InstallShield senyap dengan log sendiri, `ResultCode` dibaca; gagal, `pnputil` ke `netrtwlane.inf` (cara `Install.cmd` Realtek sendiri) |
 | Bluetooth | `InstallDriver.cmd` memanggil `script.ps1` lewat path tanpa tanda kutip (gagal kalau path berspasi); hasil `pnputil` tidak pernah dilaporkan | Prosedur `script.ps1` ditulis ulang di `PasangRtkBt` dengan pengecekan kode keluar |
-| Kartu SD | `setup.exe` interaktif; `-3` kalau sudah terpasang | `x64\setup.exe /s` dengan `setup.iss` bawaan, `ResultCode` dibaca; gagal, `pnputil` ke `bhtsddr.inf`; gagal lagi, installer biasa |
+| Kartu SD | `setup.exe` interaktif; `-3` kalau sudah terpasang | `x64\setup.exe /s` dengan `setup.iss` bawaan, `ResultCode` dibaca; lalu dicek pengendali PCI VEN_1217 memakai driver BayHub; kalau belum, `pnputil` ke `bhtsddr.inf`, lalu `msiexec /fa` (repair) atau `/i`, semuanya senyap |
 | Audio | (tidak ada) | `pnputil` dengan pengecekan kode keluar |
 
 InstallShield mode senyap gagal dengan `ResultCode=-3` kalau urutan dialog
@@ -83,8 +83,13 @@ setiap mode senyap punya cara cadangan.
 ## Hasil uji di perangkat
 
 - 2026-12-22, pre.4, Steam Deck LCD BIOS F7A0131: semua langkah sukses. Kartu
-  SD jatuh ke installer interaktif (ResultCode -3, sudah terpasang); karena itu
-  ditambah cadangan `pnputil` sebelum installer interaktif.
+  SD jatuh ke installer interaktif (ResultCode -3) dan setelah itu kartu SD
+  tidak terbaca. Paketnya MSI: kalau sudah terpasang, installer membuka mode
+  perawatan (Modify/Repair/Remove) dan klik Next bisa meng-uninstall. Karena itu
+  installer kartu SD **tidak boleh** dibuka interaktif; semua cadangannya senyap
+  dan hasilnya diverifikasi di perangkat.
+- Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
+  bukan masalah driver.
 
 ## Audit Steam Deck Tools (ayufan 0.7.4)
 

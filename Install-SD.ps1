@@ -36,7 +36,7 @@ $Driver = @(
     @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe' }
     @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf') }
     @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf' }
-    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', 'setup.exe') }
+    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', '*.msi'); Cek = 'sd' }
     @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf';   File = 'cs35l41.inf' }
     @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf';   File = 'NAU88L21.inf' }
 )
@@ -96,10 +96,10 @@ function Ekstrak([string]$zip, [string]$folder) {
     }
 }
 
-# Cari file dengan nama tertentu (tanpa beda huruf besar/kecil); ambil yang paling dangkal.
+# Cari file dengan nama (boleh pola seperti *.msi, tanpa beda huruf besar/kecil); ambil yang paling dangkal.
 function Cari([string]$folder, [string]$nama) {
     Get-ChildItem -LiteralPath $folder -Recurse -File |
-        Where-Object { $_.Name -ieq $nama } |
+        Where-Object { $_.Name -like $nama } |
         Sort-Object { ($_.FullName -split '[\\/]').Count }, FullName |
         Select-Object -First 1
 }
@@ -164,7 +164,7 @@ function Pasang($d, [int]$nomor) {
 
     switch ($d.Jenis) {
         'amd'   { PasangAmd $f }
-        'is'    { PasangIS $f $folder $d.Cadangan $nomor }
+        'is'    { PasangIS $f $folder $d.Cadangan $nomor $d.Cek }
         'rtkbt' { PasangRtkBt $f }
         'inf'   { PasangInf $f.FullName }
     }
@@ -231,7 +231,7 @@ function HasilIS([string]$logIS) {
 # tidak memberi kode keluar yang bisa dipercaya, jadi hasilnya dibaca dari log.
 # Mode senyap gagal (ResultCode -3) kalau urutan dialog berbeda dari setup.iss,
 # misalnya saat versi lama sudah terpasang; maka dipakai cara cadangan.
-function PasangIS($f, [string]$folder, [string[]]$cadangan, [int]$nomor) {
+function PasangIS($f, [string]$folder, [string[]]$cadangan, [int]$nomor, [string]$cek) {
     if ($f.Name -ieq 'setup.iss') { $iss = $f; $setup = Join-Path $f.DirectoryName 'setup.exe' }
     else { $setup = $f.FullName; $iss = Get-Item -LiteralPath (Join-Path $f.DirectoryName 'setup.iss') -ErrorAction SilentlyContinue }
     $logIS = Join-Path $Kerja "is$nomor.log"
@@ -244,28 +244,74 @@ function PasangIS($f, [string]$folder, [string[]]$cadangan, [int]$nomor) {
         $hasil = HasilIS $logIS
         Tulis "   kode keluar: $kode, ResultCode: $hasil"
     }
-    if ($hasil -eq 0) { return }
+    if ($hasil -eq 0 -and (Verifikasi $cek)) { return }
 
-    # ResultCode -3 biasanya berarti versi yang sama sudah terpasang (installer
-    # masuk mode perawatan yang dialognya tidak ada di setup.iss).
-    Tulis '   mode senyap gagal; memakai cara cadangan...' 'DarkYellow'
-    $galat = 'tidak ada cara cadangan'
+    # ResultCode -3 biasanya berarti produk sudah terpasang: installer masuk mode
+    # perawatan (Modify/Repair/Remove) yang dialognya tidak ada di setup.iss.
+    # Installer interaktif sengaja TIDAK dibuka, karena di mode itu klik Next bisa
+    # meng-uninstall driver. Semua cara cadangan berjalan senyap.
+    Tulis '   memakai cara cadangan (senyap)...' 'DarkYellow'
+    $galat = 'driver belum aktif setelah semua cara dicoba'
     foreach ($nama in $cadangan) {
         $c = Cari $folder $nama
         if (-not $c) { $galat = "File cadangan $nama tidak ditemukan."; continue }
         try {
             if ($c.Extension -ieq '.inf') { PasangInf $c.FullName }
-            else {
-                Tulis "   membuka $($c.Name) (klik Next/Install sampai selesai)..."
-                CekKode (Jalankan $c.FullName '' $c.DirectoryName) $c.Name
-            }
-            return
+            elseif ($c.Extension -ieq '.msi') { PasangMsi $c.FullName $nomor }
+            else { throw "Jenis cadangan tidak dikenal: $($c.Name)" }
+            if (Verifikasi $cek) { return }
+            $galat = "driver belum aktif setelah $($c.Name)"
         } catch {
             $galat = $_.Exception.Message
             Tulis "   cadangan $($c.Name) gagal: $galat" 'DarkYellow'
         }
     }
     throw $galat
+}
+
+# MSI senyap: perbaiki (repair) kalau produk sudah terpasang, pasang kalau belum.
+function PasangMsi([string]$msi, [int]$nomor) {
+    $msiexec = "$env:SystemRoot\System32\msiexec.exe"
+    $logMsi = Join-Path $Kerja "msi$nomor.log"
+    Tulis "   memperbaiki $(Split-Path $msi -Leaf) (msiexec /fa, senyap)..."
+    $kode = Jalankan $msiexec "/fa `"$msi`" /qn /norestart /l*v `"$logMsi`"" $Kerja
+    Tulis "   kode keluar: $kode"
+    if ($kode -eq 1605) {   # produk belum terpasang
+        Tulis "   memasang $(Split-Path $msi -Leaf) (msiexec /i, senyap)..."
+        $kode = Jalankan $msiexec "/i `"$msi`" /qn /norestart /l*v `"$logMsi`"" $Kerja
+        Tulis "   kode keluar: $kode"
+    }
+    if ($KodeSukses -notcontains $kode) { throw "msiexec gagal (kode $kode), lihat $logMsi" }
+    if ($kode -ne 0) { $script:PerluRestart = $true }
+}
+
+# Pemeriksaan setelah pemasangan. '' = tidak ada pemeriksaan khusus.
+function Verifikasi([string]$cek) {
+    switch ($cek) {
+        'sd'    { return (CekSd) }
+        default { return $true }
+    }
+}
+
+# Pembaca kartu SD Steam Deck LCD: pengendali PCI BayHub/O2Micro (VEN_1217).
+# True kalau perangkatnya memakai driver BayHub (bhtsddr).
+function CekSd {
+    try {
+        $dev = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { [string]$_.DeviceID -like 'PCI\VEN_1217*' })
+        $ent = @(Get-CimInstance Win32_PnPEntity | Where-Object { [string]$_.PNPDeviceID -like 'PCI\VEN_1217*' })
+    } catch { Tulis "   tidak bisa membaca perangkat SD: $($_.Exception.Message)" 'DarkYellow'; return $true }
+    if ($ent.Count -eq 0) {
+        Tulis '   pengendali kartu SD (PCI VEN_1217) tidak terlihat oleh Windows.' 'DarkYellow'
+        return $true   # tidak bisa diverifikasi; jangan dianggap gagal
+    }
+    foreach ($e in $ent) { Tulis "   SD: $($e.Name)  |  status $($e.ConfigManagerErrorCode)  [$($e.PNPDeviceID)]" }
+    $ok = $false
+    foreach ($x in $dev) {
+        Tulis "   SD driver: $($x.DriverProviderName) $($x.DriverVersion) ($($x.InfName))"
+        if ([string]$x.DriverProviderName -like '*BayHub*' -or [string]$x.DriverVersion -eq '2.1.101.10550') { $ok = $true }
+    }
+    if (-not $ok) { Tulis '   pengendali kartu SD belum memakai driver BayHub.' 'DarkYellow' }
+    return $ok
 }
 
 # Catat perangkat yang masih bermasalah di Device Manager (kode error selain 0),
