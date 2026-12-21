@@ -5,7 +5,7 @@
 
 param(
     [switch]$TanpaTools,   # lewati Steam Deck Tools
-    [switch]$DenganTools,  # pasang Steam Deck Tools tanpa bertanya
+    [switch]$HanyaTools,   # pasang Steam Deck Tools saja, tanpa driver
     [switch]$TanpaRestart  # jangan tawarkan restart di akhir
 )
 
@@ -90,9 +90,16 @@ function Pasang($d) {
 
 function PasangTools {
     Tulis "`n>> Steam Deck Tools (ayufan)" 'Cyan'
-    $rilis = Invoke-RestMethod -Uri 'https://api.github.com/repos/ayufan/steam-deck-tools/releases/latest' -UseBasicParsing -Headers @{ 'User-Agent' = 'DriverSD' }
-    $aset  = $rilis.assets | Where-Object { $_.name -like '*-setup.exe' } | Select-Object -First 1
-    if (-not $aset) { throw 'Installer Steam Deck Tools tidak ditemukan di rilis terbaru.' }
+    $halaman = 'https://github.com/ayufan/steam-deck-tools/releases/latest'
+    try {
+        $rilis = Invoke-RestMethod -Uri 'https://api.github.com/repos/ayufan/steam-deck-tools/releases/latest' -UseBasicParsing -Headers @{ 'User-Agent' = 'DriverSD' }
+        $aset  = $rilis.assets | Where-Object { $_.name -like 'SteamDeckTools-*-setup.exe' } | Select-Object -First 1
+    } catch { $aset = $null }
+    if (-not $aset) {
+        Tulis '   rilis terbaru tidak bisa dibaca otomatis; membuka halaman unduhan di browser...' 'DarkYellow'
+        Start-Process $halaman
+        throw "Unduh SteamDeckTools-<versi>-setup.exe dari $halaman lalu jalankan."
+    }
     Tulis "   versi $($rilis.tag_name)"
     $exe = Join-Path $Kerja $aset.name
     Unduh $aset.browser_download_url $exe
@@ -104,7 +111,8 @@ function PasangTools {
 New-Item -ItemType Directory -Path $Kerja -Force | Out-Null
 Clear-Host
 Tulis '=============================================' 'Cyan'
-Tulis '   DriverSD - Driver Windows Steam Deck LCD'   'Cyan'
+if ($HanyaTools) { Tulis '   DriverSD - Steam Deck Tools'             'Cyan' }
+else             { Tulis '   DriverSD - Driver Windows Steam Deck LCD' 'Cyan' }
 Tulis '=============================================' 'Cyan'
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -122,13 +130,17 @@ if ($model -like '*Galileo*' -or $bios -like 'F7G*') {
     if ((Read-Host 'Tetap lanjut? (y/N)') -notmatch '^[yY]') { exit 1 }
 }
 
-$pakaiTools = $DenganTools
-if (-not $TanpaTools -and -not $DenganTools) {
-    $pakaiTools = (Read-Host "`nPasang juga Steam Deck Tools (kontrol kipas, TDP, overlay FPS, tombol sebagai controller)? (Y/n)") -notmatch '^[nN]'
-}
+$pakaiTools = -not $TanpaTools
+if ($HanyaTools) { $Driver = @() }
 
-Tulis "`nUnduhan total sekitar 750 MB. Folder kerja: $Kerja"
-Tulis 'Installer APU dan kartu SD akan membuka jendela sendiri: klik saja Next/Install sampai selesai.' 'Yellow'
+if ($Driver.Count) {
+    Tulis "`nUnduhan driver sekitar 750 MB. Folder kerja: $Kerja"
+    Tulis 'Installer APU dan kartu SD akan membuka jendela sendiri: klik saja Next/Install sampai selesai.' 'Yellow'
+}
+if ($pakaiTools) {
+    Tulis 'Steam Deck Tools ikut dipasang (kipas, TDP, overlay FPS, controller).' 'Yellow'
+    Tulis 'Untuk game online ber-anti-cheat: matikan fitur kernel di aplikasinya (lihat README).' 'Yellow'
+}
 
 $gagal = @()
 $i = 0
@@ -145,8 +157,8 @@ if ($pakaiTools) {
 }
 
 Tulis "`n=============================================" 'Cyan'
-if ($gagal.Count -eq 0) { Tulis 'Semua driver terpasang.' 'Green' }
-else { Tulis ("Gagal: " + ($gagal -join ', ') + ". Jalankan ulang Install-SD.bat untuk mencoba lagi.") 'Red' }
+if ($gagal.Count -eq 0) { Tulis 'Semua selesai terpasang.' 'Green' }
+else { Tulis ("Gagal: " + ($gagal -join ', ') + ". Jalankan ulang untuk mencoba lagi.") 'Red' }
 Tulis "Log: $Log"
 
 if (-not $TanpaRestart) {
