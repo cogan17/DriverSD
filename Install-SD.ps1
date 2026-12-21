@@ -1,12 +1,15 @@
 # DriverSD - installer driver Windows sekali klik untuk Steam Deck LCD
 # Sumber driver: https://help.steampowered.com/id/faqs/view/6121-ECCD-D643-BAA8
 # Steam Deck Tools: https://steam-deck-tools.ayufan.dev/
+# AMD Software Adrenalin: https://www.amd.com/en/products/software/adrenalin.html
 #Requires -Version 5.1
 
 param(
-    [switch]$TanpaTools,   # driver saja, tanpa Steam Deck Tools
-    [switch]$HanyaTools,   # Steam Deck Tools saja, tanpa driver
-    [switch]$TanpaRestart  # jangan tawarkan restart di akhir
+    [switch]$TanpaTools,      # tanpa Steam Deck Tools
+    [switch]$TanpaAdrenalin,  # tanpa AMD Software Adrenalin
+    [switch]$HanyaTools,      # Steam Deck Tools saja
+    [switch]$HanyaAdrenalin,  # AMD Software Adrenalin saja (driver APU harus sudah terpasang)
+    [switch]$TanpaRestart     # jangan tawarkan restart di akhir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -213,7 +216,16 @@ function CekGpu {
     try {
         foreach ($g in @(Get-CimInstance Win32_VideoController)) {
             Tulis "   GPU: $($g.Name)  |  driver $($g.DriverVersion)"
-            if ([string]$g.Name -like 'AMD Custom GPU 0405*') { $ada = $true }
+            if ([string]$g.Name -like 'AMD Custom GPU 0405*') {
+                $ada = $true
+                # Driver terpasang tapi perangkatnya belum jalan (misalnya kode 43).
+                # Tepat setelah pemasangan ini bisa normal, jadi bukan kegagalan.
+                $status = [int]$g.ConfigManagerErrorCode
+                if ($status -ne 0) {
+                    $script:PerluRestart = $true
+                    Tulis "   GPU berstatus kode $status (belum aktif): restart Windows. Kalau sesudah restart masih sama, Adrenalin tidak akan bisa dibuka." 'DarkYellow'
+                }
+            }
         }
     } catch { Tulis "   tidak bisa membaca daftar GPU: $($_.Exception.Message)" 'DarkYellow'; return $true }
     return $ada
@@ -270,15 +282,15 @@ function PasangIS($f, [string]$folder, [string[]]$cadangan, [int]$nomor, [string
 }
 
 # MSI senyap: perbaiki (repair) kalau produk sudah terpasang, pasang kalau belum.
-function PasangMsi([string]$msi, [int]$nomor) {
+function PasangMsi([string]$msi, [string]$nomor, [string]$opsi = '') {
     $msiexec = "$env:SystemRoot\System32\msiexec.exe"
     $logMsi = Join-Path $Kerja "msi$nomor.log"
     Tulis "   memperbaiki $(Split-Path $msi -Leaf) (msiexec /fa, senyap)..."
-    $kode = Jalankan $msiexec "/fa `"$msi`" /qn /norestart /l*v `"$logMsi`"" $Kerja
+    $kode = Jalankan $msiexec ("/fa `"$msi`" /qn /norestart /l*v `"$logMsi`" $opsi").Trim() $Kerja
     Tulis "   kode keluar: $kode"
     if ($kode -eq 1605) {   # produk belum terpasang
         Tulis "   memasang $(Split-Path $msi -Leaf) (msiexec /i, senyap)..."
-        $kode = Jalankan $msiexec "/i `"$msi`" /qn /norestart /l*v `"$logMsi`"" $Kerja
+        $kode = Jalankan $msiexec ("/i `"$msi`" /qn /norestart /l*v `"$logMsi`" $opsi").Trim() $Kerja
         Tulis "   kode keluar: $kode"
     }
     if ($KodeSukses -notcontains $kode) { throw "msiexec gagal (kode $kode), lihat $logMsi" }
@@ -395,6 +407,179 @@ function PasangTools {
     CekKode (Jalankan $exe '' $Kerja 0) $aset.name
 }
 
+# AMD Software Adrenalin (aplikasi pengaturan GPU).
+# Paket driver Valve hanya berisi driver, tanpa aplikasi Adrenalin, dan installer
+# lengkap AMD menolak GPU Steam Deck karena driver di dalamnya tidak mendukungnya.
+# Yang dipasang di sini hanya aplikasinya (ccc-next64.msi) dari paket resmi AMD
+# 23.9.1, versi yang sepasang dengan driver LCD Valve (keduanya cabang 23.10).
+# Driver Valve tidak disentuh. Jangan naikkan versi tanpa mengecek pasangannya.
+$AdrUrl    = 'https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-23.9.1-win10-win11-sep6.exe'
+$AdrUkuran = [int64]655800264
+$AdrHash   = '40be093fef295b1f8c74d7155c53b7ac5a7898a23ca98fc91b30742db39e48dc'
+$AdrProduk = '{B6B275B8-B10E-45B7-ACD1-203BAEEF7364}'
+# 7-Zip resmi, hanya diekstrak ke folder kerja (tidak dipasang) untuk membuka paket AMD.
+$ZipUrl    = 'https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.msi'
+$ZipUkuran = [int64]1987584
+$ZipHash   = 'ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a918d8'
+
+# Unduh file yang ukuran dan SHA256-nya sudah diketahui. Bisa melanjutkan unduhan
+# yang terputus, dan mengirim Referer (server AMD menolak permintaan tanpa Referer).
+function UnduhPasti([string]$url, [string]$tujuan, [int64]$ukuran, [string]$sha256, [string]$referer = '') {
+    if (Test-Path -LiteralPath $tujuan) {
+        if ((Get-FileHash -LiteralPath $tujuan -Algorithm SHA256).Hash -eq $sha256) { Tulis '   sudah ada, lewati unduhan'; return }
+        Remove-Item -LiteralPath $tujuan -Force
+    }
+    $bagian = "$tujuan.part"
+    $gagalBeruntun = 0; $lapor = 0
+    while ($true) {
+        $ada = [int64]0
+        if (Test-Path -LiteralPath $bagian) { $ada = (Get-Item -LiteralPath $bagian).Length }
+        if ($ada -gt $ukuran) { Remove-Item -LiteralPath $bagian -Force; $ada = [int64]0 }
+        if ($ada -eq $ukuran) { break }
+        $awal = $ada
+        $resp = $null; $masuk = $null; $keluar = $null; $galat = 'koneksi terputus'
+        try {
+            $req = [Net.HttpWebRequest][Net.WebRequest]::Create($url)
+            $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+            $req.Timeout = 60000
+            $req.ReadWriteTimeout = 60000
+            if ($referer) { $req.Referer = $referer }
+            if ($ada -gt 0) { $req.AddRange($ada, $ukuran - 1) }
+            $resp = $req.GetResponse()
+            $mode = [IO.FileMode]::Append
+            # Server AMD bisa menjawab 200 (bukan 206) walau yang dikirim hanya sisanya;
+            # itu dikenali dari panjangnya. Hasil akhir tetap dijaga oleh SHA256.
+            if ([int]$resp.StatusCode -ne 206 -and $resp.ContentLength -ne ($ukuran - $ada)) { $mode = [IO.FileMode]::Create; $ada = [int64]0; $awal = [int64]0 }
+            $masuk  = $resp.GetResponseStream()
+            $keluar = New-Object IO.FileStream($bagian, $mode, [IO.FileAccess]::Write)
+            $blok = New-Object byte[] 1048576
+            while (($n = $masuk.Read($blok, 0, $blok.Length)) -gt 0) {
+                $keluar.Write($blok, 0, $n)
+                $ada += $n
+                if ($ada -gt $ukuran) { break }
+                $persen = [int][Math]::Floor($ada * 10 / $ukuran) * 10
+                if ($ukuran -gt 50MB -and $persen -gt $lapor -and $persen -lt 100) { $lapor = $persen; Tulis "   $persen%" }
+            }
+        } catch { $galat = $_.Exception.Message }
+        finally {
+            if ($keluar) { $keluar.Dispose() }
+            if ($masuk)  { $masuk.Dispose() }
+            if ($resp)   { $resp.Dispose() }
+        }
+        if ($ada -eq $ukuran) { break }
+        if ($ada -gt $ukuran) { Remove-Item -LiteralPath $bagian -Force; throw "Ukuran file dari server berubah ($(Split-Path $tujuan -Leaf))." }
+        if ($ada -gt $awal) { $gagalBeruntun = 0 }
+        $gagalBeruntun++
+        if ($gagalBeruntun -ge 5) { throw "Unduhan gagal ($ada dari $ukuran byte): $galat" }
+        Tulis "   unduhan terputus ($galat), melanjutkan..." 'DarkYellow'
+        Start-Sleep -Seconds 5
+    }
+    $hash = (Get-FileHash -LiteralPath $bagian -Algorithm SHA256).Hash
+    if ($hash -ne $sha256) {
+        Remove-Item -LiteralPath $bagian -Force
+        throw "Checksum $(Split-Path $tujuan -Leaf) tidak cocok (didapat $hash). File dihapus; coba lagi."
+    }
+    Move-Item -LiteralPath $bagian -Destination $tujuan -Force
+    Tulis '   checksum SHA256 cocok'
+}
+
+# Data Adrenalin yang terpasang dari registry: ProductCode dan path RadeonSoftware.exe.
+function CariAdrenalin {
+    $k = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\ATI Technologies\Install\CNext' -ErrorAction SilentlyContinue
+    $kode = ''; if ($k) { $kode = [string]$k.ProductCode }
+    $exe = Join-Path $env:ProgramFiles 'AMD\CNext\CNext\RadeonSoftware.exe'
+    $c = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\AMD\CN' -ErrorAction SilentlyContinue
+    if ($c -and $c.InstallDir) {
+        $lain = Join-Path ([string]$c.InstallDir) 'RadeonSoftware.exe'
+        if (Test-Path -LiteralPath $lain) { $exe = $lain }
+    }
+    return @{ Kode = $kode; Exe = $exe; Ada = (Test-Path -LiteralPath $exe) }
+}
+
+function PasangAdrenalin {
+    if (-not (CekGpu)) {
+        $pesan = 'Driver APU dari Valve belum aktif; Adrenalin tidak bisa jalan tanpa driver itu.'
+        if (-not $HanyaAdrenalin) { throw $pesan }
+        Tulis "   $pesan Pasang dulu dengan DriverSD.exe." 'DarkYellow'
+        if (-not (Tanya '   Tetap lanjut? (y/N)' $false)) { throw 'dibatalkan' }
+    }
+
+    $a = CariAdrenalin
+    if ($a.Ada -and $a.Kode -eq $AdrProduk) {
+        Tulis '   Adrenalin 23.9.1 sudah terpasang'
+    } else {
+        $paket = Join-Path $Kerja 'adrenalin.exe'
+        $zipMsi = Join-Path $Kerja '7z.msi'
+        $dirZip = Join-Path $Kerja '7z'
+        $dirCcc = Join-Path $Kerja 'ccc'
+        $dirMsi = Join-Path $Kerja 'cnext'
+        foreach ($f in $dirZip, $dirCcc, $dirMsi) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force } }
+
+        Tulis '   mengunduh paket resmi AMD 23.9.1 (656 MB)...'
+        UnduhPasti $AdrUrl $paket $AdrUkuran $AdrHash 'https://www.amd.com/'
+        Tulis '   mengunduh 7-Zip (alat ekstrak)...'
+        UnduhPasti $ZipUrl $zipMsi $ZipUkuran $ZipHash
+
+        Tulis '   mengekstrak aplikasi Adrenalin...'
+        $msiexec = "$env:SystemRoot\System32\msiexec.exe"
+        CekKode (Jalankan $msiexec "/a `"$zipMsi`" /qn TARGETDIR=`"$dirZip`"" $Kerja) '7-Zip'
+        $z = Cari $dirZip '7z.exe'
+        if (-not $z) { throw '7z.exe tidak ditemukan setelah ekstrak.' }
+        CekKode (Jalankan $z.FullName "e `"$paket`" -r ccc2_install.exe `"-o$dirCcc`" -y -bso0 -bsp0" $Kerja) '7-Zip'
+        $ccc = Cari $dirCcc 'ccc2_install.exe'
+        if (-not $ccc) { throw 'ccc2_install.exe tidak ditemukan di paket AMD.' }
+        CekKode (Jalankan $z.FullName "e `"$($ccc.FullName)`" -r ccc-next64.msi VC_redist.x64.exe `"-o$dirMsi`" -y -bso0 -bsp0" $Kerja) '7-Zip'
+        $msi = Cari $dirMsi 'ccc-next64.msi'
+        if (-not $msi) { throw 'ccc-next64.msi tidak ditemukan di paket AMD.' }
+
+        # Runtime Visual C++ dari paket AMD. 1638 = versi yang lebih baru sudah ada.
+        $vc = Cari $dirMsi 'VC_redist.x64.exe'
+        if ($vc) {
+            Tulis '   memasang Visual C++ runtime (senyap)...'
+            $kode = Jalankan $vc.FullName '/q /norestart' $dirMsi
+            Tulis "   kode keluar: $kode"
+            if ($kode -eq 3010) { $script:PerluRestart = $true }
+            elseif ($kode -ne 0 -and $kode -ne 1638) { Tulis '   Visual C++ runtime gagal dipasang; lanjut.' 'DarkYellow' }
+        }
+
+        # Adrenalin versi lain memakai folder yang sama: lepas dulu supaya tidak bercampur.
+        if ($a.Kode -match '^\{[0-9A-Fa-f-]{36}\}$' -and $a.Kode -ne $AdrProduk) {
+            Tulis "   melepas aplikasi Adrenalin versi lain $($a.Kode)..."
+            $kode = Jalankan $msiexec "/x $($a.Kode) /qn /norestart REBOOT=ReallySuppress" $Kerja
+            Tulis "   kode keluar: $kode"
+            if ($kode -ne 1605 -and $KodeSukses -notcontains $kode) { throw "Adrenalin versi lama tidak bisa dilepas (kode $kode)." }
+            if ($kode -eq 3010 -or $kode -eq 1641) { $script:PerluRestart = $true }
+        }
+
+        # Opsi sama dengan yang dipakai installer AMD sendiri (ccc-next64.json).
+        PasangMsi $msi.FullName 'adrenalin' 'REBOOT=ReallySuppress MSIFASTINSTALL=3'
+        $a = CariAdrenalin
+        if (-not $a.Ada) { throw 'RadeonSoftware.exe tidak ditemukan setelah pemasangan.' }
+    }
+
+    Tulis "   Adrenalin: $((Get-Item -LiteralPath $a.Exe).VersionInfo.FileVersion)  [$($a.Exe)]"
+    try {
+        # Pembaruan otomatis dimatikan: driver Adrenalin umum tidak mendukung GPU Steam Deck.
+        $cn = 'HKCU:\Software\AMD\CN'
+        if (-not (Test-Path -LiteralPath $cn)) { New-Item -Path $cn -Force | Out-Null }
+        New-ItemProperty -LiteralPath $cn -Name 'AutoUpdate' -Value 0 -PropertyType DWord -Force | Out-Null
+    } catch { Tulis "   pembaruan otomatis tidak bisa dimatikan: $($_.Exception.Message)" 'DarkYellow' }
+    try { PintasanAdrenalin $a.Exe }
+    catch { Tulis "   pintasan Start Menu gagal dibuat: $($_.Exception.Message)" 'DarkYellow' }
+}
+
+# MSI Adrenalin tidak membuat pintasan sendiri (biasanya dibuat installer lengkap AMD).
+function PintasanAdrenalin([string]$exe) {
+    $menu = [Environment]::GetFolderPath('CommonPrograms')
+    $sudah = @(Get-ChildItem -LiteralPath $menu -Recurse -File -Filter 'AMD Software*.lnk' -ErrorAction SilentlyContinue)
+    if ($sudah.Count -gt 0) { return }
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'AMD Software Adrenalin Edition.lnk'))
+    $l.TargetPath = $exe
+    $l.WorkingDirectory = Split-Path $exe -Parent
+    $l.Save()
+    Tulis '   pintasan "AMD Software Adrenalin Edition" dibuat di Start Menu'
+}
+
 function Tanya([string]$pesan, [bool]$bawaan) {
     $j = Read-Host $pesan
     if ([string]::IsNullOrWhiteSpace($j)) { return $bawaan }
@@ -407,8 +592,9 @@ try { $Host.UI.RawUI.WindowTitle = 'DriverSD' } catch { }
 try { Clear-Host } catch { }
 
 Write-Host '=============================================' -ForegroundColor Cyan
-if ($HanyaTools) { Write-Host '   DriverSD - Steam Deck Tools'              -ForegroundColor Cyan }
-else             { Write-Host '   DriverSD - Driver Windows Steam Deck LCD' -ForegroundColor Cyan }
+if ($HanyaTools)         { Write-Host '   DriverSD - Steam Deck Tools'       -ForegroundColor Cyan }
+elseif ($HanyaAdrenalin) { Write-Host '   DriverSD - AMD Software Adrenalin' -ForegroundColor Cyan }
+else                     { Write-Host '   DriverSD - Driver Windows Steam Deck LCD' -ForegroundColor Cyan }
 Write-Host '=============================================' -ForegroundColor Cyan
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -420,8 +606,8 @@ if (-not [Environment]::Is64BitOperatingSystem) {
     Write-Host 'Driver Steam Deck hanya untuk Windows 64-bit.' -ForegroundColor Red
     exit 1
 }
-if ($TanpaTools -and $HanyaTools) {
-    Write-Host '-TanpaTools dan -HanyaTools tidak bisa dipakai bersamaan.' -ForegroundColor Red
+if (($HanyaTools -and ($TanpaTools -or $HanyaAdrenalin)) -or ($HanyaAdrenalin -and $TanpaAdrenalin)) {
+    Write-Host 'Kombinasi opsi -Hanya... dan -Tanpa... ini tidak bisa dipakai bersamaan.' -ForegroundColor Red
     exit 1
 }
 
@@ -441,13 +627,17 @@ if ($model -like '*Galileo*' -or $bios -like 'F7G*') {
     if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
 }
 
-$pakaiTools = -not $TanpaTools
-if ($HanyaTools) { $Driver = @() }
+$pakaiTools     = -not $TanpaTools -and -not $HanyaAdrenalin
+$pakaiAdrenalin = -not $TanpaAdrenalin -and -not $HanyaTools
+if ($HanyaTools -or $HanyaAdrenalin) { $Driver = @() }
 
 Tulis "Folder kerja: $Kerja"
-if ($Driver.Count -gt 0) {
-    # ~700 MB unduhan + hasil ekstrak + ruang untuk installer.
-    $perlu = 3GB
+if ($Driver.Count -gt 0 -or $pakaiAdrenalin) {
+    # Driver: ~700 MB unduhan + hasil ekstrak + ruang installer. Adrenalin: ~660 MB
+    # unduhan + ekstrak ~450 MB + ~400 MB terpasang.
+    $perlu = 0GB; $unduhan = 0
+    if ($Driver.Count -gt 0) { $perlu += 3GB; $unduhan += 700 }
+    if ($pakaiAdrenalin)     { $perlu += 2GB; $unduhan += 660 }
     try {
         $huruf = (Split-Path -Qualifier $Kerja).TrimEnd(':')
         $bebas = (Get-PSDrive -Name $huruf).Free
@@ -456,7 +646,9 @@ if ($Driver.Count -gt 0) {
             if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
         }
     } catch { }
-    Tulis 'Unduhan driver sekitar 700 MB. Jangan tutup jendela ini sampai selesai.' 'Yellow'
+    Tulis "Unduhan sekitar $unduhan MB. Jangan tutup jendela ini sampai selesai." 'Yellow'
+}
+if ($Driver.Count -gt 0) {
     Tulis 'Semua driver dipasang senyap. Layar bisa berkedip/hitam sebentar saat driver APU dipasang.' 'Yellow'
 }
 if ($pakaiTools) {
@@ -465,13 +657,20 @@ if ($pakaiTools) {
 }
 
 $gagal = @()
-$total = $Driver.Count + [int]$pakaiTools
+$total = $Driver.Count + [int]$pakaiAdrenalin + [int]$pakaiTools
 $i = 0
 foreach ($d in $Driver) {
     $i++
     Tulis "`n>> [$i/$total] $($d.Nama)" 'Cyan'
     try { Pasang $d $i; Tulis '   selesai' 'Green' }
     catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += $d.Nama }
+}
+
+if ($pakaiAdrenalin) {
+    $i++
+    Tulis "`n>> [$i/$total] AMD Software Adrenalin 23.9.1" 'Cyan'
+    try { PasangAdrenalin; Tulis '   selesai' 'Green' }
+    catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += 'AMD Software Adrenalin' }
 }
 
 if ($pakaiTools) {

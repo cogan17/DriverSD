@@ -89,6 +89,9 @@ int wmain(int argc, wchar_t **argv)
 #ifdef HANYA_TOOLS
     if (ok_cmd) ok_cmd = tambah_arg(cmd, CMD_MAX, L"-HanyaTools");
 #endif
+#ifdef HANYA_ADRENALIN
+    if (ok_cmd) ok_cmd = tambah_arg(cmd, CMD_MAX, L"-HanyaAdrenalin");
+#endif
     for (int i = 1; ok_cmd && i < argc; i++) ok_cmd = tambah_arg(cmd, CMD_MAX, argv[i]);
     if (!ok_cmd) {
         DeleteFileW(file);

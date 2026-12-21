@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Membuat DriverSD.exe dan DriverSD-Tools.exe dari Install-SD.ps1.
+# Membuat DriverSD.exe, DriverSD-Tools.exe dan DriverSD-Adrenalin.exe dari Install-SD.ps1.
 # Butuh: x86_64-w64-mingw32-gcc dan x86_64-w64-mingw32-windres (paket gcc-mingw-w64-x86-64).
 # Jalankan ulang setiap kali Install-SD.ps1 diubah, karena script ditanam di dalam EXE.
 set -euo pipefail
@@ -33,5 +33,6 @@ bangun() { # nama-exe deskripsi [flag tambahan]
     echo "dibuat: $exe ($(stat -c %s "$ROOT/$exe") byte)"
 }
 
-bangun DriverSD.exe       "DriverSD - driver Steam Deck LCD + Steam Deck Tools"
+bangun DriverSD.exe       "DriverSD - driver Steam Deck LCD + Adrenalin + Steam Deck Tools"
 bangun DriverSD-Tools.exe "DriverSD - Steam Deck Tools saja" -DHANYA_TOOLS
+bangun DriverSD-Adrenalin.exe "DriverSD - AMD Software Adrenalin saja" -DHANYA_ADRENALIN

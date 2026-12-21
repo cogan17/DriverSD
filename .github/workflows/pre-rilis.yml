@@ -1,5 +1,5 @@
-# Build Steam Deck Tools custom, DriverSD.exe dan DriverSD-Tools.exe, lalu unggah
-# sebagai PRE-RILIS.
+# Build Steam Deck Tools custom dan semua EXE DriverSD, uji pemasangan Adrenalin di
+# Windows, lalu unggah sebagai PRE-RILIS.
 # Aturan repo: rilis hanya boleh pre-rilis, jangan ubah menjadi rilis biasa.
 name: Pre-rilis
 
@@ -103,8 +103,48 @@ jobs:
           path: ${{ env.SDT_FILE }}
           if-no-files-found: error
 
+  # Jalankan langkah Adrenalin sungguhan di Windows PowerShell 5.1: unduh dari AMD,
+  # ekstrak, pasang, jalankan ulang (harus dilewati), lalu copot. Runner tidak punya
+  # GPU AMD, jadi yang diuji pemasangannya, bukan tampilan aplikasinya.
+  uji-adrenalin:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Adrenalin
+        run: |
+          'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdrenalin -TanpaRestart
+          if ($LASTEXITCODE -ne 0) { throw "kode keluar $LASTEXITCODE" }
+          if (-not (Test-Path "$env:ProgramFiles\AMD\CNext\CNext\RadeonSoftware.exe")) { throw 'RadeonSoftware.exe tidak ada' }
+          if (-not (Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'AMD Software*.lnk')) { throw 'pintasan tidak ada' }
+          if ((Get-ItemProperty 'HKCU:\Software\AMD\CN').AutoUpdate -ne 0) { throw 'AutoUpdate belum 0' }
+          $sisa = @(Get-ChildItem "$env:ProgramData\DriverSD" -Force | Where-Object { $_.Extension -ne '.log' })
+          if ($sisa.Count) { throw "file kerja tersisa: $($sisa.Name -join ', ')" }
+
+      - name: Jalankan ulang (harus dilewati)
+        run: |
+          'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdrenalin -TanpaRestart
+          if ($LASTEXITCODE -ne 0) { throw "kode keluar $LASTEXITCODE" }
+          if (-not (Select-String -Path "$env:ProgramData\DriverSD\DriverSD.log" -Pattern 'Adrenalin 23.9.1 sudah terpasang' -Quiet)) { throw 'tidak dilewati' }
+
+      - name: Copot (perintah di README)
+        run: |
+          $p = Start-Process msiexec -ArgumentList '/x {B6B275B8-B10E-45B7-ACD1-203BAEEF7364} /qn /norestart' -Wait -PassThru
+          Write-Host "kode keluar: $($p.ExitCode)"
+          if (@(0, 3010) -notcontains $p.ExitCode) { throw 'copot gagal' }
+
+      - name: Log
+        if: always()
+        run: |
+          Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
+          Get-Content "$env:ProgramData\DriverSD\msiadrenalin.log" -Tail 40 -ErrorAction SilentlyContinue
+
   rilis:
-    needs: steam-deck-tools
+    needs: [steam-deck-tools, uji-adrenalin]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -136,19 +176,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: v1.0.0-pre.${{ github.run_number }}
         run: |
-          sha256sum DriverSD.exe DriverSD-Tools.exe "$SDT_FILE" > SHA256SUMS.txt
+          sha256sum DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe "$SDT_FILE" > SHA256SUMS.txt
           cat > catatan.md <<CATATAN
           **Pre-rilis**: belum dites penuh di Steam Deck sungguhan. Kalau ada masalah, lampirkan \`C:\ProgramData\DriverSD\DriverSD.log\`.
 
-          - **DriverSD.exe**: semua driver Windows Steam Deck **LCD** (APU, Wi-Fi, Bluetooth, kartu SD, audio) + Steam Deck Tools
+          - **DriverSD.exe**: semua driver Windows Steam Deck **LCD** (APU, Wi-Fi, Bluetooth, kartu SD, audio) + AMD Software Adrenalin + Steam Deck Tools
+          - **DriverSD-Adrenalin.exe**: AMD Software Adrenalin 23.9.1 saja (driver APU dari Valve harus sudah terpasang)
           - **DriverSD-Tools.exe**: Steam Deck Tools saja
-          - **${SDT_FILE}**: Steam Deck Tools ${SDT_TAG} versi custom DriverSD (dipakai otomatis oleh kedua EXE di atas). Dimodifikasi dari karya Kamil Trzcinski (ayufan), lisensi CC BY-NC-SA 4.0, non-komersial. Daftar perubahan: steam-deck-tools/README.md di repo.
+          - **${SDT_FILE}**: Steam Deck Tools ${SDT_TAG} versi custom DriverSD (dipakai otomatis oleh DriverSD.exe dan DriverSD-Tools.exe). Dimodifikasi dari karya Kamil Trzcinski (ayufan), lisensi CC BY-NC-SA 4.0, non-komersial. Daftar perubahan: steam-deck-tools/README.md di repo.
 
-          Klik dua kali, setujui UAC, tunggu sampai selesai. Butuh internet (USB-C hub Ethernet atau USB tethering) dan ruang kosong sekitar 3 GB.
+          Klik dua kali, setujui UAC, tunggu sampai selesai. Butuh internet (USB-C hub Ethernet atau USB tethering) dan ruang kosong sekitar 5 GB (Adrenalin saja: 2 GB).
           Kalau SmartScreen muncul: **More info, lalu Run anyway**. Hanya untuk Steam Deck LCD, bukan OLED.
 
           Commit: ${GITHUB_SHA}
           CATATAN
-          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe "$SDT_FILE" SHA256SUMS.txt \
+          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe "$SDT_FILE" SHA256SUMS.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "DriverSD $TAG" --notes-file catatan.md

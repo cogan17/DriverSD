@@ -23,7 +23,7 @@ pengaturan atribusi bawaan alat apa pun.
 - Pre-rilis dibuat otomatis oleh `.github/workflows/pre-rilis.yml` setiap kali
   `Install-SD.ps1`, `launcher/`, `steam-deck-tools/`, atau workflow itu berubah
   di `Utama` (atau
-  dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`,
+  dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`, `DriverSD-Adrenalin.exe`,
   `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
   `v1.0.0-pre.<nomor run>`.
 - EXE tidak di-commit ke repo (ada di `.gitignore`), hanya diunggah ke rilis.
@@ -34,11 +34,12 @@ Installer driver Windows sekali klik untuk **Steam Deck LCD** (bukan OLED;
 pemilik repo memakai LCD). Default branch: `Utama`.
 
 - `Install-SD.ps1`: logika utama (Windows PowerShell 5.1). Mengunduh driver LCD
-  resmi Valve, memasang sesuai instruksi Valve, lalu Steam Deck Tools (ayufan).
+  resmi Valve, memasang sesuai instruksi Valve, lalu AMD Software Adrenalin dan
+  Steam Deck Tools (ayufan).
 - `launcher/`: sumber EXE (C, MinGW). `launcher/build.sh` menanam
-  `Install-SD.ps1` ke dalam `DriverSD.exe` dan `DriverSD-Tools.exe`
-  (`-HanyaTools`). **Build ulang EXE setiap kali `Install-SD.ps1` diubah.**
-- `Install-SD.bat`, `Install-SDTools.bat`: alternatif EXE dengan perilaku sama.
+  `Install-SD.ps1` ke dalam `DriverSD.exe`, `DriverSD-Tools.exe` (`-HanyaTools`)
+  dan `DriverSD-Adrenalin.exe` (`-HanyaAdrenalin`). **Build ulang EXE setiap kali `Install-SD.ps1` diubah.**
+- `Install-SD.bat`, `Install-SDTools.bat`, `Install-SDAdrenalin.bat`: alternatif EXE dengan perilaku sama.
 - `steam-deck-tools/`: patch untuk build custom Steam Deck Tools (ayufan, tag
   `0.7.4`, commit `deee7fa`, lisensi CC BY-NC-SA 4.0, non-komersial). Workflow
   membangunnya di Windows, membuat installer NSIS dengan dependensi dibundel,
@@ -50,6 +51,7 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 - Driver: https://help.steampowered.com/id/faqs/view/6121-ECCD-D643-BAA8
   (bagian **Steam Deck LCD** saja; bagian OLED punya 3 driver audio, LCD hanya 2).
 - Steam Deck Tools: https://steam-deck-tools.ayufan.dev/
+- Adrenalin: https://www.amd.com/en/products/software/adrenalin.html
 
 ## Hal yang harus dijaga
 
@@ -88,8 +90,28 @@ setiap mode senyap punya cara cadangan.
   perawatan (Modify/Repair/Remove) dan klik Next bisa meng-uninstall. Karena itu
   installer kartu SD **tidak boleh** dibuka interaktif; semua cadangannya senyap
   dan hasilnya diverifikasi di perangkat.
+- 2026-12-21, daftar Device Manager dari pemilik: GPU "AMD Custom GPU 0405" kode 43
+  (belum jelas sebelum/sesudah restart); HPET, system timer, CMOS dan motherboard
+  resources kode 22 (dinonaktifkan, bukan oleh DriverSD). Pengendali kartu SD
+  (VEN_1217) tidak ada di daftar bermasalah.
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
   bukan masalah driver.
+
+## Adrenalin (AMD Software 23.9.1)
+
+- Driver LCD Valve: 31.0.21020.1014, RadeonSoftwareVersion 23.10.20.01, tanpa
+  aplikasi. INF di paket Adrenalin 23.9.1 tidak memuat DEV_163F, jadi installer
+  lengkapnya menolak; tapi manifest aplikasinya (`ccc-next64.json`, CNVersion
+  23.10.31.01) memuat 0x163F. Yang dipasang hanya `ccc-next64.msi` dari
+  `ccc2_install.exe`. **Jangan naikkan versi** tanpa mengecek pasangan drivernya.
+- Server AMD butuh header `Referer: https://www.amd.com/`, dan untuk permintaan sisa
+  file bisa menjawab 200 (bukan 206). Karena itu ada `UnduhPasti`: bisa
+  melanjutkan unduhan, dengan ukuran dan SHA256 tetap.
+- Paket AMD tidak boleh diunggah ulang ke rilis; selalu diunduh dari AMD.
+- `amddvr64.msi` (rekam/streaming) punya custom action `BlockLaunch` yang menolak
+  pemasangan di luar installer AMD; sengaja tidak dipasang.
+- Job `uji-adrenalin` menguji pasang, jalankan ulang, dan copot di Windows. Runner
+  tidak punya GPU AMD, jadi aplikasinya tetap harus dites di Steam Deck.
 
 ## Audit Steam Deck Tools (ayufan 0.7.4)
 
