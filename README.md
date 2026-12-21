@@ -25,8 +25,13 @@ Kalau Windows SmartScreen muncul ("Windows protected your PC"), klik
 Perlu internet. Karena driver Wi-Fi belum ada, pakai USB-C hub dengan port
 Ethernet, atau USB tethering dari HP.
 
-Installer APU dan pembaca kartu SD membuka jendela sendiri: klik saja
-Next/Install sampai selesai. Selain itu semua berjalan otomatis.
+Semua driver dipasang senyap tanpa perlu klik apa pun. Layar bisa berkedip
+atau hitam sebentar saat driver APU dipasang (5-15 menit). Kalau mode senyap
+gagal, installer biasa dibuka sebagai cadangan.
+
+File driver tetap asli dari Valve dan bertanda tangan digital. Yang dibuat
+custom adalah cara memasangnya: DriverSD menutup beberapa celah di installer
+bawaan paket driver (daftar lengkap di [CLAUDE.md](CLAUDE.md)).
 
 ## Yang dipasang
 
@@ -34,14 +39,14 @@ Semua driver diunduh langsung dari server resmi Valve
 ([halaman Valve](https://help.steampowered.com/id/faqs/view/6121-ECCD-D643-BAA8)),
 dengan urutan sesuai saran Valve:
 
-| # | Driver | File |
-|---|--------|------|
-| 1 | APU (grafis) | `Aerith_Sephiroth_Windows_Driver_2309131113.zip` → `setup.exe` |
-| 2 | Wi-Fi | `RTLWlanE_WindowsDriver_2024.0.10.137_...zip` → `Setup.exe /s` |
-| 3 | Bluetooth | `RTBlueR_FilterDriver_1041.3005_...zip` → `InstallDriver.cmd` |
-| 4 | Pembaca kartu SD | `BayHub_SD_STOR_installV3.4.01.89_...zip` → `setup.exe` |
-| 5 | Audio 1/2 | `cs35l41-V1.2.1.0.zip` → `cs35l41.inf` |
-| 6 | Audio 2/2 | `NAU88L21_x64_1.0.6.0_WHQL...zip` → `NAU88L21.inf` |
+| # | Driver | Paket | Cara pasang DriverSD |
+|---|--------|-------|----------------------|
+| 1 | APU (grafis) | `Aerith_Sephiroth_Windows_Driver_2309131113.zip` | `Setup.exe -INSTALL` (senyap) |
+| 2 | Wi-Fi | `RTLWlanE_WindowsDriver_2024.0.10.137_...zip` | InstallShield senyap, cadangan `pnputil` |
+| 3 | Bluetooth | `RTBlueR_FilterDriver_1041.3005_...zip` | prosedur Realtek yang diperbaiki + `pnputil` |
+| 4 | Pembaca kartu SD | `BayHub_SD_STOR_installV3.4.01.89_...zip` | InstallShield senyap, cadangan installer biasa |
+| 5 | Audio 1/2 | `cs35l41-V1.2.1.0.zip` | `pnputil` |
+| 6 | Audio 2/2 | `NAU88L21_x64_1.0.6.0_WHQL...zip` | `pnputil` |
 
 Lalu **[Steam Deck Tools](https://steam-deck-tools.ayufan.dev/)** versi
 terbaru dari [GitHub ayufan](https://github.com/ayufan/steam-deck-tools/releases/latest)

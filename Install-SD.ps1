@@ -24,14 +24,21 @@ if ($Kerja -match ' ') { $Kerja = Join-Path $env:SystemDrive 'DriverSD' }
 $Log = Join-Path $Kerja 'DriverSD.log'
 
 # Urutan mengikuti saran Valve: APU dulu (diperlukan juga untuk audio).
-# Cara pasang sama persis dengan instruksi Valve untuk Steam Deck LCD.
+# File driver tetap asli dari Valve (bertanda tangan digital, tidak diubah).
+# Yang dibuat custom adalah cara memasangnya, untuk menutup celah di installer
+# bawaan paket (lihat CLAUDE.md, bagian "Patch installer"):
+#   amd   : Setup.exe AMD dengan -INSTALL (senyap); kalau gagal, versi biasa.
+#   is    : InstallShield senyap memakai setup.iss bawaan paket, hasilnya dibaca
+#           dari ResultCode; kalau gagal, cadangan (INF atau installer biasa).
+#   rtkbt : prosedur script.ps1 Realtek, ditulis ulang dengan pengecekan error.
+#   inf   : pnputil /add-driver /install.
 $Driver = @(
-    @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'exe'; File = 'setup.exe' }
-    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'cmd'; File = 'Install.bat' }
-    @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'cmd'; File = 'InstallDriver.cmd' }
-    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'exe'; File = 'setup.exe' }
-    @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf'; File = 'cs35l41.inf' }
-    @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf'; File = 'NAU88L21.inf' }
+    @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe' }
+    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = 'netrtwlane.inf' }
+    @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf' }
+    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = 'setup.exe' }
+    @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf';   File = 'cs35l41.inf' }
+    @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf';   File = 'NAU88L21.inf' }
 )
 
 # Kode keluar yang berarti berhasil: 0 = sukses, 3010/1641 = sukses, perlu restart.
@@ -97,7 +104,8 @@ function Cari([string]$folder, [string]$nama) {
         Select-Object -First 1
 }
 
-# PID semua proses turunan (anak, cucu, ...) dari $akar yang dibuat setelah $sejak.
+# PID semua proses turunan (anak, cucu, ...) dari $akar yang dibuat setelah $sejak
+# dan masih berjalan (Win32_Process hanya berisi proses yang hidup).
 function Turunan([int]$akar, [datetime]$sejak) {
     $semua = @(Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -ge $sejak })
     $hasil = @(); $antre = @($akar)
@@ -111,9 +119,9 @@ function Turunan([int]$akar, [datetime]$sejak) {
 }
 
 # Jalankan program dan tunggu sampai selesai, lalu kembalikan kode keluarnya.
-# Proses turunan (installer di dalam installer) juga ditunggu, tapi paling lama
-# 10 menit, supaya tidak menggantung kalau installer membuka aplikasi yang terus berjalan.
-function Jalankan([string]$file, [string]$argumen, [string]$folder) {
+# Proses turunan (installer di dalam installer) juga ditunggu, paling lama $menit
+# menit, supaya tidak menggantung kalau installer membuka aplikasi yang terus berjalan.
+function Jalankan([string]$file, [string]$argumen, [string]$folder, [int]$menit = 30) {
     $sejak = (Get-Date).AddSeconds(-2)
     $opsi = @{ FilePath = $file; WorkingDirectory = $folder; PassThru = $true }
     if ($argumen) { $opsi.ArgumentList = $argumen }
@@ -122,10 +130,10 @@ function Jalankan([string]$file, [string]$argumen, [string]$folder) {
     $p.WaitForExit()
     $kode = $p.ExitCode
 
-    $batas = (Get-Date).AddMinutes(10)
+    $batas = (Get-Date).AddMinutes($menit)
     $pesan = $false
     while ((Get-Date) -lt $batas) {
-        $sisa = @(Turunan $p.Id $sejak | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+        $sisa = @(Turunan $p.Id $sejak)
         if ($sisa.Count -eq 0) { break }
         if (-not $pesan) { Tulis '   menunggu proses installer lanjutan selesai...'; $pesan = $true }
         Start-Sleep -Seconds 2
@@ -154,26 +162,99 @@ function Pasang($d, [int]$nomor) {
     $f = Cari $folder $d.File
     if (-not $f) { throw "File $($d.File) tidak ditemukan di dalam $nama" }
 
-    Tulis "   memasang ($($f.Name))..."
     switch ($d.Jenis) {
-        'exe' { CekKode (Jalankan $f.FullName '' $f.DirectoryName) $f.Name }
-        'cmd' { CekKode (Jalankan "$env:SystemRoot\System32\cmd.exe" "/c `"`"$($f.FullName)`"`"" $f.DirectoryName) $f.Name }
-        'inf' {
-            # Windows PowerShell 5.1 mengubah stderr program native menjadi error;
-            # dengan 'Stop' itu akan menghentikan script, jadi dilonggarkan di sini saja.
-            $ErrorActionPreference = 'Continue'
-            $out = & "$env:SystemRoot\System32\pnputil.exe" /add-driver $f.FullName /install 2>&1
-            $kode = $LASTEXITCODE
-            $ErrorActionPreference = 'Stop'
-            $out | ForEach-Object { try { Add-Content -LiteralPath $Log -Value "      $_" } catch { } }
-            Tulis "   kode keluar pnputil: $kode"
-            # 259 = driver sudah ditambahkan, tapi tidak ada perangkat yang perlu diperbarui
-            # (biasanya karena versi yang sama sudah terpasang).
-            if ($kode -eq 259) { Tulis '   driver sudah ada / sudah terbaru' }
-            elseif ($KodeSukses -notcontains $kode) { throw "pnputil gagal memasang $($f.Name) (kode $kode)." }
-            elseif ($kode -ne 0) { $script:PerluRestart = $true }
-        }
+        'amd'   { PasangAmd $f }
+        'is'    { PasangIS $f $folder $d.Cadangan $nomor }
+        'rtkbt' { PasangRtkBt $f }
+        'inf'   { PasangInf $f.FullName }
     }
+}
+
+# pnputil /add-driver /install dengan pengecekan kode keluar.
+function PasangInf([string]$inf) {
+    Tulis "   memasang $(Split-Path $inf -Leaf) (pnputil)..."
+    # Windows PowerShell 5.1 mengubah stderr program native menjadi error;
+    # dengan 'Stop' itu akan menghentikan script, jadi dilonggarkan di sini saja.
+    $ErrorActionPreference = 'Continue'
+    $out = & "$env:SystemRoot\System32\pnputil.exe" /add-driver $inf /install 2>&1
+    $kode = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    $out | ForEach-Object { try { Add-Content -LiteralPath $Log -Value "      $_" } catch { } }
+    Tulis "   kode keluar pnputil: $kode"
+    # 259 = driver sudah ditambahkan, tapi tidak ada perangkat yang perlu diperbarui
+    # (biasanya karena versi yang sama sudah terpasang).
+    if ($kode -eq 259) { Tulis '   driver sudah ada / sudah terbaru' }
+    elseif ($KodeSukses -notcontains $kode) { throw "pnputil gagal memasang $(Split-Path $inf -Leaf) (kode $kode)." }
+    elseif ($kode -ne 0) { $script:PerluRestart = $true }
+}
+
+# APU: installer AMD mendukung mode senyap -INSTALL. Kalau gagal (misalnya
+# dibatalkan atau kode tidak dikenal), jalankan installer biasa sekali.
+function PasangAmd($setup) {
+    $logAmd = Join-Path $Kerja 'amd-install.log'
+    Tulis "   memasang $($setup.Name) -INSTALL (senyap, bisa 5-15 menit, layar bisa berkedip)..."
+    $kode = Jalankan $setup.FullName "-INSTALL -LOG `"$logAmd`"" $setup.DirectoryName
+    Tulis "   kode keluar: $kode"
+    if ($KodeSukses -contains $kode) {
+        if ($kode -ne 0) { $script:PerluRestart = $true }
+        return
+    }
+    Tulis '   mode senyap gagal; membuka installer AMD biasa (klik Install sampai selesai)...' 'DarkYellow'
+    CekKode (Jalankan $setup.FullName '' $setup.DirectoryName) $setup.Name
+}
+
+# Baca ResultCode dari log InstallShield (/f2). $null kalau tidak ada.
+function HasilIS([string]$logIS) {
+    if (-not (Test-Path -LiteralPath $logIS)) { return $null }
+    $baris = Get-Content -LiteralPath $logIS | Where-Object { $_ -match '^\s*ResultCode\s*=\s*(-?\d+)' } | Select-Object -Last 1
+    if ($baris -match '(-?\d+)\s*$') { return [int]$Matches[1] }
+    return $null
+}
+
+# InstallShield senyap dengan setup.iss bawaan paket. Installer Realtek/BayHub
+# tidak memberi kode keluar yang bisa dipercaya, jadi hasilnya dibaca dari log.
+# Mode senyap gagal (ResultCode -3) kalau urutan dialog berbeda dari setup.iss,
+# misalnya saat versi lama sudah terpasang; maka dipakai cara cadangan.
+function PasangIS($f, [string]$folder, [string]$cadangan, [int]$nomor) {
+    if ($f.Name -ieq 'setup.iss') { $iss = $f; $setup = Join-Path $f.DirectoryName 'setup.exe' }
+    else { $setup = $f.FullName; $iss = Get-Item -LiteralPath (Join-Path $f.DirectoryName 'setup.iss') -ErrorAction SilentlyContinue }
+    $logIS = Join-Path $Kerja "is$nomor.log"
+    if (Test-Path -LiteralPath $logIS) { Remove-Item -LiteralPath $logIS -Force }
+
+    $hasil = $null
+    if ($iss -and (Test-Path -LiteralPath $setup)) {
+        Tulis "   memasang $(Split-Path $setup -Leaf) (senyap)..."
+        $kode = Jalankan $setup "/s /f1`"$($iss.FullName)`" /f2`"$logIS`"" (Split-Path $setup -Parent)
+        $hasil = HasilIS $logIS
+        Tulis "   kode keluar: $kode, ResultCode: $hasil"
+    }
+    if ($hasil -eq 0) { return }
+
+    Tulis '   mode senyap gagal; memakai cara cadangan...' 'DarkYellow'
+    $c = Cari $folder $cadangan
+    if (-not $c) { throw "File cadangan $cadangan tidak ditemukan." }
+    if ($c.Extension -ieq '.inf') { PasangInf $c.FullName }
+    else {
+        Tulis "   membuka $($c.Name) (klik Next/Install sampai selesai)..."
+        CekKode (Jalankan $c.FullName '' $c.DirectoryName) $c.Name
+    }
+}
+
+# Bluetooth: sama dengan script.ps1 Realtek (salin ke Program Files lalu pnputil),
+# tanpa celah aslinya: InstallDriver.cmd memanggil script lewat path tanpa tanda
+# kutip, dan kegagalan pnputil tidak pernah dilaporkan.
+function PasangRtkBt($inf) {
+    $sumber = Split-Path $inf.DirectoryName -Parent      # folder berisi x64\, devcon.exe, script.ps1
+    $tujuan = Join-Path ${env:ProgramFiles(x86)} 'REALTEK\Realtek Bluetooth'
+    Tulis "   menyalin berkas ke $tujuan..."
+    if (Test-Path -LiteralPath $tujuan) { Remove-Item -LiteralPath $tujuan -Recurse -Force }
+    New-Item -ItemType Directory -Path $tujuan -Force | Out-Null
+    Get-ChildItem -LiteralPath $inf.DirectoryName -File | Copy-Item -Destination $tujuan -Force
+    foreach ($n in 'devcon.exe', 'script.ps1', 'UninstallDriver.cmd') {
+        $p = Join-Path $sumber $n
+        if (Test-Path -LiteralPath $p) { Copy-Item -LiteralPath $p -Destination $tujuan -Force }
+    }
+    PasangInf (Join-Path $tujuan $inf.Name)
 }
 
 function PasangTools {
@@ -193,7 +274,7 @@ function PasangTools {
     Tulis '   mengunduh...'
     Unduh $aset.browser_download_url $exe
     Tulis '   menjalankan installer...'
-    CekKode (Jalankan $exe '' $Kerja) $aset.name
+    CekKode (Jalankan $exe '' $Kerja 5) $aset.name
 }
 
 function Tanya([string]$pesan, [bool]$bawaan) {
@@ -258,7 +339,7 @@ if ($Driver.Count -gt 0) {
         }
     } catch { }
     Tulis 'Unduhan driver sekitar 700 MB. Jangan tutup jendela ini sampai selesai.' 'Yellow'
-    Tulis 'Installer APU dan kartu SD membuka jendela sendiri: klik Next/Install sampai selesai.' 'Yellow'
+    Tulis 'Semua driver dipasang senyap. Layar bisa berkedip/hitam sebentar saat driver APU dipasang.' 'Yellow'
 }
 if ($pakaiTools) {
     Tulis 'Steam Deck Tools ikut dipasang (kipas, TDP, overlay FPS, controller).' 'Yellow'

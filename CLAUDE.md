@@ -41,6 +41,23 @@ pemilik repo memakai LCD). Default branch: `Utama`.
   ANSI) dan kompatibel dengan PowerShell 5.1 (tanpa `?:`, `??`, `&&`).
 - Folder kerja tidak boleh berspasi: `InstallDriver.cmd` (Bluetooth Realtek)
   memanggil `script.ps1` lewat path tanpa tanda kutip.
-- Pasang driver persis seperti instruksi Valve (setup.exe, Install.bat,
-  InstallDriver.cmd, atau `pnputil` untuk file .inf), urutan APU dulu.
+- File driver dari Valve **tidak boleh diubah**: semuanya bertanda tangan digital
+  (.cat). Driver yang file-nya diubah ditolak Windows 64-bit, kecuali test
+  signing dinyalakan (melemahkan keamanan dan memicu anti-cheat). "Custom" di
+  proyek ini berarti prosedur pemasangannya, bukan file drivernya.
+- Urutan pasang: APU dulu (diperlukan untuk audio).
+
+## Patch installer (hasil audit paket driver LCD)
+
+| Driver | Celah di installer bawaan | Patch di DriverSD |
+|--------|---------------------------|-------------------|
+| APU | `Setup.exe` interaktif (butuh klik) | `Setup.exe -INSTALL -LOG` senyap; gagal, buka installer biasa |
+| Wi-Fi | `Install.bat` menulis log ke `C:\setup.log` dan tidak memeriksa hasil; `setup.iss` direkam untuk versi 3.00.0036, paketnya 3.00.0039 | InstallShield senyap dengan log sendiri, `ResultCode` dibaca; gagal, `pnputil` ke `netrtwlane.inf` (cara `Install.cmd` Realtek sendiri) |
+| Bluetooth | `InstallDriver.cmd` memanggil `script.ps1` lewat path tanpa tanda kutip (gagal kalau path berspasi); hasil `pnputil` tidak pernah dilaporkan | Prosedur `script.ps1` ditulis ulang di `PasangRtkBt` dengan pengecekan kode keluar |
+| Kartu SD | `setup.exe` interaktif | `x64\setup.exe /s` dengan `setup.iss` bawaan, `ResultCode` dibaca; gagal, installer biasa |
+| Audio | (tidak ada) | `pnputil` dengan pengecekan kode keluar |
+
+InstallShield mode senyap gagal dengan `ResultCode=-3` kalau urutan dialog
+berbeda dari `setup.iss` (misalnya versi lama sudah terpasang); karena itu
+setiap mode senyap punya cara cadangan.
 - Kode keluar 0, 1641, 3010 = sukses; `pnputil` 259 = driver sudah terbaru.
