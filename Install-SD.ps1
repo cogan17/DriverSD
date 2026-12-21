@@ -34,9 +34,9 @@ $Log = Join-Path $Kerja 'DriverSD.log'
 #   inf   : pnputil /add-driver /install.
 $Driver = @(
     @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe' }
-    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = 'netrtwlane.inf' }
+    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf') }
     @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf' }
-    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = 'setup.exe' }
+    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', 'setup.exe') }
     @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf';   File = 'cs35l41.inf' }
     @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf';   File = 'NAU88L21.inf' }
 )
@@ -197,10 +197,26 @@ function PasangAmd($setup) {
     Tulis "   kode keluar: $kode"
     if ($KodeSukses -contains $kode) {
         if ($kode -ne 0) { $script:PerluRestart = $true }
-        return
+        # Kode 0 saja belum cukup: pastikan GPU benar-benar memakai driver AMD.
+        if (CekGpu) { return }
+        Tulis '   GPU belum memakai driver AMD walau installer selesai.' 'DarkYellow'
     }
-    Tulis '   mode senyap gagal; membuka installer AMD biasa (klik Install sampai selesai)...' 'DarkYellow'
+    Tulis '   membuka installer AMD biasa (klik Install sampai selesai)...' 'DarkYellow'
     CekKode (Jalankan $setup.FullName '' $setup.DirectoryName) $setup.Name
+    if (-not (CekGpu)) { throw 'GPU masih belum memakai driver AMD (lihat Device Manager, Display adapters).' }
+}
+
+# True kalau GPU Steam Deck LCD terdeteksi dengan driver AMD ("AMD Custom GPU 0405",
+# nama yang juga dipakai Steam Deck Tools untuk Power Control).
+function CekGpu {
+    $ada = $false
+    try {
+        foreach ($g in @(Get-CimInstance Win32_VideoController)) {
+            Tulis "   GPU: $($g.Name)  |  driver $($g.DriverVersion)"
+            if ([string]$g.Name -like 'AMD Custom GPU 0405*') { $ada = $true }
+        }
+    } catch { Tulis "   tidak bisa membaca daftar GPU: $($_.Exception.Message)" 'DarkYellow'; return $true }
+    return $ada
 }
 
 # Baca ResultCode dari log InstallShield (/f2). $null kalau tidak ada.
@@ -215,7 +231,7 @@ function HasilIS([string]$logIS) {
 # tidak memberi kode keluar yang bisa dipercaya, jadi hasilnya dibaca dari log.
 # Mode senyap gagal (ResultCode -3) kalau urutan dialog berbeda dari setup.iss,
 # misalnya saat versi lama sudah terpasang; maka dipakai cara cadangan.
-function PasangIS($f, [string]$folder, [string]$cadangan, [int]$nomor) {
+function PasangIS($f, [string]$folder, [string[]]$cadangan, [int]$nomor) {
     if ($f.Name -ieq 'setup.iss') { $iss = $f; $setup = Join-Path $f.DirectoryName 'setup.exe' }
     else { $setup = $f.FullName; $iss = Get-Item -LiteralPath (Join-Path $f.DirectoryName 'setup.iss') -ErrorAction SilentlyContinue }
     $logIS = Join-Path $Kerja "is$nomor.log"
@@ -230,14 +246,37 @@ function PasangIS($f, [string]$folder, [string]$cadangan, [int]$nomor) {
     }
     if ($hasil -eq 0) { return }
 
+    # ResultCode -3 biasanya berarti versi yang sama sudah terpasang (installer
+    # masuk mode perawatan yang dialognya tidak ada di setup.iss).
     Tulis '   mode senyap gagal; memakai cara cadangan...' 'DarkYellow'
-    $c = Cari $folder $cadangan
-    if (-not $c) { throw "File cadangan $cadangan tidak ditemukan." }
-    if ($c.Extension -ieq '.inf') { PasangInf $c.FullName }
-    else {
-        Tulis "   membuka $($c.Name) (klik Next/Install sampai selesai)..."
-        CekKode (Jalankan $c.FullName '' $c.DirectoryName) $c.Name
+    $galat = 'tidak ada cara cadangan'
+    foreach ($nama in $cadangan) {
+        $c = Cari $folder $nama
+        if (-not $c) { $galat = "File cadangan $nama tidak ditemukan."; continue }
+        try {
+            if ($c.Extension -ieq '.inf') { PasangInf $c.FullName }
+            else {
+                Tulis "   membuka $($c.Name) (klik Next/Install sampai selesai)..."
+                CekKode (Jalankan $c.FullName '' $c.DirectoryName) $c.Name
+            }
+            return
+        } catch {
+            $galat = $_.Exception.Message
+            Tulis "   cadangan $($c.Name) gagal: $galat" 'DarkYellow'
+        }
     }
+    throw $galat
+}
+
+# Catat perangkat yang masih bermasalah di Device Manager (kode error selain 0),
+# supaya driver yang belum terpasang langsung terlihat di log.
+function CekPerangkat {
+    try {
+        $bermasalah = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $null -ne $_.ConfigManagerErrorCode })
+    } catch { Tulis "Tidak bisa membaca daftar perangkat: $($_.Exception.Message)" 'DarkYellow'; return }
+    if ($bermasalah.Count -eq 0) { Tulis 'Device Manager: tidak ada perangkat bermasalah.' 'Green'; return }
+    Tulis "Device Manager: $($bermasalah.Count) perangkat bermasalah (bisa normal sebelum restart):" 'DarkYellow'
+    foreach ($b in $bermasalah) { Tulis "   kode $($b.ConfigManagerErrorCode): $($b.Name)  [$($b.PNPDeviceID)]" 'DarkYellow' }
 }
 
 # Bluetooth: sama dengan script.ps1 Realtek (salin ke Program Files lalu pnputil),
@@ -399,13 +438,14 @@ if ($pakaiTools) {
 Tulis "`n=============================================" 'Cyan'
 if ($gagal.Count -eq 0) {
     Tulis 'Semua selesai terpasang.' 'Green'
-    # Bersihkan file unduhan dan hasil ekstrak; log tetap disimpan.
+    # Bersihkan file unduhan dan hasil ekstrak; semua file log tetap disimpan.
     Get-ChildItem -LiteralPath $Kerja -Force |
-        Where-Object { $_.Name -ne (Split-Path $Log -Leaf) } |
+        Where-Object { $_.PSIsContainer -or $_.Extension -ine '.log' } |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
 } else {
     Tulis ('Gagal: ' + ($gagal -join ', ') + '. Jalankan ulang untuk mencoba lagi (file yang sudah lengkap tidak diunduh ulang).') 'Red'
 }
+if ($Driver.Count -gt 0) { CekPerangkat }
 Tulis "Log: $Log"
 
 if (-not $TanpaRestart -and ($Driver.Count -gt 0 -or $script:PerluRestart)) {

@@ -67,16 +67,24 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 
 | Driver | Celah di installer bawaan | Patch di DriverSD |
 |--------|---------------------------|-------------------|
-| APU | `Setup.exe` interaktif (butuh klik) | `Setup.exe -INSTALL -LOG` senyap; gagal, buka installer biasa |
+| APU | `Setup.exe` interaktif (butuh klik) | `Setup.exe -INSTALL -LOG` senyap, lalu dicek GPU benar-benar "AMD Custom GPU 0405"; kalau tidak, installer biasa |
 | Wi-Fi | `Install.bat` menulis log ke `C:\setup.log` dan tidak memeriksa hasil; `setup.iss` direkam untuk versi 3.00.0036, paketnya 3.00.0039 | InstallShield senyap dengan log sendiri, `ResultCode` dibaca; gagal, `pnputil` ke `netrtwlane.inf` (cara `Install.cmd` Realtek sendiri) |
 | Bluetooth | `InstallDriver.cmd` memanggil `script.ps1` lewat path tanpa tanda kutip (gagal kalau path berspasi); hasil `pnputil` tidak pernah dilaporkan | Prosedur `script.ps1` ditulis ulang di `PasangRtkBt` dengan pengecekan kode keluar |
-| Kartu SD | `setup.exe` interaktif | `x64\setup.exe /s` dengan `setup.iss` bawaan, `ResultCode` dibaca; gagal, installer biasa |
+| Kartu SD | `setup.exe` interaktif; `-3` kalau sudah terpasang | `x64\setup.exe /s` dengan `setup.iss` bawaan, `ResultCode` dibaca; gagal, `pnputil` ke `bhtsddr.inf`; gagal lagi, installer biasa |
 | Audio | (tidak ada) | `pnputil` dengan pengecekan kode keluar |
 
 InstallShield mode senyap gagal dengan `ResultCode=-3` kalau urutan dialog
 berbeda dari `setup.iss` (misalnya versi lama sudah terpasang); karena itu
 setiap mode senyap punya cara cadangan.
 - Kode keluar 0, 1641, 3010 = sukses; `pnputil` 259 = driver sudah terbaru.
+- Di akhir, perangkat bermasalah di Device Manager dicatat ke log. Semua file
+  `.log` di `C:\ProgramData\DriverSD` disimpan (termasuk `amd-install.log`).
+
+## Hasil uji di perangkat
+
+- 2026-12-22, pre.4, Steam Deck LCD BIOS F7A0131: semua langkah sukses. Kartu
+  SD jatuh ke installer interaktif (ResultCode -3, sudah terpasang); karena itu
+  ditambah cadangan `pnputil` sebelum installer interaktif.
 
 ## Audit Steam Deck Tools (ayufan 0.7.4)
 
