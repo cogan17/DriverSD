@@ -43,7 +43,7 @@ dengan urutan sesuai saran Valve:
 
 | # | Driver | Paket | Cara pasang DriverSD |
 |---|--------|-------|----------------------|
-| 1 | APU (grafis) | `Aerith_Sephiroth_Windows_Driver_2309131113.zip` | `Setup.exe -INSTALL` (senyap) |
+| 1 | APU (grafis) | `Aerith_Sephiroth_Windows_Driver_2309131113.zip` | `Setup.exe -INSTALL` (senyap); dilewati kalau versinya sudah sama dan GPU normal |
 | 2 | Wi-Fi | `RTLWlanE_WindowsDriver_2024.0.10.137_...zip` | InstallShield senyap, cadangan `pnputil` |
 | 3 | Bluetooth | `RTBlueR_FilterDriver_1041.3005_...zip` | prosedur Realtek yang diperbaiki + `pnputil` |
 | 4 | Pembaca kartu SD | `BayHub_SD_STOR_installV3.4.01.89_...zip` | InstallShield senyap, cadangan `pnputil` lalu MSI (senyap), hasilnya dicek |

@@ -36,7 +36,7 @@ $Log = Join-Path $Kerja 'DriverSD.log'
 #   rtkbt : prosedur script.ps1 Realtek, ditulis ulang dengan pengecekan error.
 #   inf   : pnputil /add-driver /install.
 $Driver = @(
-    @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe' }
+    @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe'; Versi = '31.0.21020.1014' }
     @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf') }
     @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf' }
     @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', '*.msi'); Cek = 'sd' }
@@ -152,6 +152,12 @@ function CekKode($kode, [string]$program) {
 }
 
 function Pasang($d, [int]$nomor) {
+    # Memasang ulang APU me-reset GPU yang sedang berjalan; lewati kalau sudah sehat.
+    if ($d.Jenis -eq 'amd' -and (ApuSehat $d.Versi)) {
+        Tulis "   driver $($d.Versi) sudah terpasang dan GPU normal, dilewati"
+        return
+    }
+
     $nama   = [Uri]::UnescapeDataString($d.Zip)
     $zip    = Join-Path $Kerja $nama
     $folder = Join-Path $Kerja "x$nomor"
@@ -229,6 +235,22 @@ function CekGpu {
         }
     } catch { Tulis "   tidak bisa membaca daftar GPU: $($_.Exception.Message)" 'DarkYellow'; return $true }
     return $ada
+}
+
+# True hanya kalau GPU memakai driver $versi, berstatus normal, dan tidak ada
+# perangkat AMD lain (PCI VEN_1002/1022, termasuk audio APU) yang bermasalah.
+# Kalau tidak bisa dipastikan, hasilnya False supaya driver tetap dipasang.
+function ApuSehat([string]$versi) {
+    try {
+        $g = @(Get-CimInstance Win32_VideoController | Where-Object { [string]$_.Name -like 'AMD Custom GPU 0405*' })
+        if ($g.Count -eq 0) { return $false }
+        foreach ($x in $g) {
+            Tulis "   GPU sebelum pemasangan: driver $($x.DriverVersion), status $($x.ConfigManagerErrorCode)"
+            if ([string]$x.DriverVersion -ne $versi -or $null -eq $x.ConfigManagerErrorCode -or [int]$x.ConfigManagerErrorCode -ne 0) { return $false }
+        }
+        $rusak = @(Get-CimInstance Win32_PnPEntity | Where-Object { [string]$_.PNPDeviceID -match '^PCI\\VEN_(1002|1022)' -and $_.ConfigManagerErrorCode })
+        return ($rusak.Count -eq 0)
+    } catch { return $false }
 }
 
 # Baca ResultCode dari log InstallShield (/f2). $null kalau tidak ada.
@@ -571,9 +593,12 @@ function PasangAdrenalin {
 # MSI Adrenalin tidak membuat pintasan sendiri (biasanya dibuat installer lengkap AMD).
 function PintasanAdrenalin([string]$exe) {
     $menu = [Environment]::GetFolderPath('CommonPrograms')
-    $sudah = @(Get-ChildItem -LiteralPath $menu -Recurse -File -Filter 'AMD Software*.lnk' -ErrorAction SilentlyContinue)
-    if ($sudah.Count -gt 0) { return }
-    $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'AMD Software Adrenalin Edition.lnk'))
+    $shell = New-Object -ComObject WScript.Shell
+    # Pintasan lama bisa menunjuk ke aplikasi lain atau yang sudah dihapus; cek tujuannya.
+    foreach ($p in @(Get-ChildItem -LiteralPath $menu -Recurse -File -Filter 'AMD*.lnk' -ErrorAction SilentlyContinue)) {
+        if ([string]$shell.CreateShortcut($p.FullName).TargetPath -eq $exe) { Tulis "   pintasan Start Menu: $($p.BaseName)"; return }
+    }
+    $l = $shell.CreateShortcut((Join-Path $menu 'AMD Software Adrenalin Edition.lnk'))
     $l.TargetPath = $exe
     $l.WorkingDirectory = Split-Path $exe -Parent
     $l.Save()
@@ -619,6 +644,10 @@ $model = ''; $bios = ''
 try { $model = [string](Get-CimInstance Win32_ComputerSystem).Model } catch { }
 try { $bios  = [string](Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion } catch { }
 Tulis "Perangkat: $model  |  BIOS: $bios"
+try {
+    $os = Get-CimInstance Win32_OperatingSystem
+    Tulis ('Windows: {0} build {1}  |  terakhir dinyalakan {2:yyyy-MM-dd HH:mm:ss}' -f $os.Caption, $os.BuildNumber, $os.LastBootUpTime)
+} catch { }
 if ($model -like '*Galileo*' -or $bios -like 'F7G*') {
     Tulis 'PERINGATAN: ini terlihat seperti Steam Deck OLED. Driver ini untuk LCD.' 'Red'
     if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
