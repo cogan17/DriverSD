@@ -1,6 +1,6 @@
 # Build Steam Deck Tools custom, DriverSD.exe dan DriverSD-Tools.exe, lalu unggah
 # sebagai PRE-RILIS.
-# Sesuai CLAUDE.md: rilis hanya boleh pre-rilis, jangan ubah menjadi rilis biasa.
+# Aturan repo: rilis hanya boleh pre-rilis, jangan ubah menjadi rilis biasa.
 name: Pre-rilis
 
 on:

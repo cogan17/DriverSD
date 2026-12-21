@@ -26,7 +26,7 @@ $Log = Join-Path $Kerja 'DriverSD.log'
 # Urutan mengikuti saran Valve: APU dulu (diperlukan juga untuk audio).
 # File driver tetap asli dari Valve (bertanda tangan digital, tidak diubah).
 # Yang dibuat custom adalah cara memasangnya, untuk menutup celah di installer
-# bawaan paket (lihat CLAUDE.md, bagian "Patch installer"):
+# bawaan paket (lihat README, tabel "Yang dipasang"):
 #   amd   : Setup.exe AMD dengan -INSTALL (senyap); kalau gagal, versi biasa.
 #   is    : InstallShield senyap memakai setup.iss bawaan paket, hasilnya dibaca
 #           dari ResultCode; kalau gagal, cadangan (INF atau installer biasa).

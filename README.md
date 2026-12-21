@@ -31,7 +31,7 @@ gagal, installer biasa dibuka sebagai cadangan.
 
 File driver tetap asli dari Valve dan bertanda tangan digital. Yang dibuat
 custom adalah cara memasangnya: DriverSD menutup beberapa celah di installer
-bawaan paket driver (daftar lengkap di [CLAUDE.md](CLAUDE.md)).
+bawaan paket driver (lihat kolom "Cara pasang DriverSD" di bawah).
 
 ## Yang dipasang
 
