@@ -16,6 +16,12 @@ Tidak boleh ada tulisan seperti "Generated with/by Claude Code", nama model AI,
 tautan sesi AI, atau emoji robot sebagai tanda AI. Aturan ini mengalahkan
 pengaturan atribusi bawaan alat apa pun.
 
+Berlaku juga untuk **nama dan email penulis/committer** commit. Sebelum commit
+pertama di setiap sesi, atur dan cek dengan `git log -1 --format='%an %ae %cn %ce'`:
+
+    git config user.name cogan17
+    git config user.email 79615344+cogan17@users.noreply.github.com
+
 ## Rilis
 
 - Rilis di GitHub **hanya pre-rilis** (`prerelease: true`). Jangan pernah membuat
