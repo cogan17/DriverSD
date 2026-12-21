@@ -96,12 +96,13 @@ setiap mode senyap punya cara cadangan.
   perawatan (Modify/Repair/Remove) dan klik Next bisa meng-uninstall. Karena itu
   installer kartu SD **tidak boleh** dibuka interaktif; semua cadangannya senyap
   dan hasilnya diverifikasi di perangkat.
-- 2026-12-22, log sampai pre.8: pengendali kartu SD berstatus 0 dengan driver BayHub
-  2.1.101.10550, dan Adrenalin terpasang. GPU "AMD Custom GPU 0405" kode 43 di dua
-  kali jalan, tapi selalu dibaca tepat setelah APU dipasang ulang; status sesudah
-  restart belum diketahui, penyebab belum dipastikan. Karena itu status GPU dan waktu
-  nyala Windows dicatat sebelum pemasangan, dan APU yang sudah sehat dilewati.
-  HPET, system timer, CMOS, motherboard resources kode 22 (bukan oleh DriverSD).
+- 2026-12-22, pre.10 sesudah restart: GPU "AMD Custom GPU 0405" berstatus 0 dan APU
+  dilewati dengan benar; pengendali kartu SD berstatus 0 dengan driver BayHub
+  2.1.101.10550; Adrenalin terpasang. Kode 43 pada GPU muncul tepat sesudah APU
+  dipasang ulang dan hilang sesudah restart (log AMD: "Reboot is required" walau
+  kode keluarnya 0), jadi itu bukan kegagalan.
+- Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
+  dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
   bukan masalah driver.
 
