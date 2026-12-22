@@ -135,6 +135,11 @@ setiap mode senyap punya cara cadangan.
   `SystemEvents_PowerModeChanged: StatusChange` (sampai 4 per detik). Asalnya
   `SteamController/Controller.cs` ayufan yang mencatat setiap event daya; aksinya hanya
   untuk Suspend/Resume, jadi hanya memperbesar log. `StatusChange` tidak dicatat lagi sejak patch 0005.
+- 2026-12-22 11.32, pre.18 paket offline: semua langkah sukses dan versi tercatat di
+  log. Pemilik: "v1.0.0-pre.18 Fix sudah benar".
+- Dua "Android ... Interface" kode 10 di perangkat pemilik ber-ID
+  `ROOT\ANDROIDUSBDEVICECLASS\000x`: perangkat palsu buatan installer ADB lama, tanpa
+  perangkat keras. Driver tidak bisa memperbaikinya; `BuangAdbPalsu` menghapusnya.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
@@ -155,6 +160,15 @@ setiap mode senyap punya cara cadangan.
   pemasangan di luar installer AMD; sengaja tidak dipasang.
 - Job `uji-adrenalin` menguji pasang, jalankan ulang, dan copot di Windows. Runner
   tidak punya GPU AMD, jadi aplikasinya tetap harus dites di Steam Deck.
+
+## Driver USB Android (ADB)
+
+- Google r13, URL dan SHA256 tetap. Lisensi Android SDK 3.4 melarang dibagikan ulang:
+  jangan masukkan ke repo, ZIP, atau rilis. Offline: `launcher/offline/Unduh-ADB.bat`.
+- Ditandatangani Google, bukan Microsoft: tanpa penerbit di `TrustedPublisher`, pnputil
+  memunculkan dialog. Sertifikatnya ditambahkan hanya selama pemasangan.
+- Hanya hapus ID `ROOT\ANDROIDUSBDEVICECLASS\*` yang bermasalah; HP asli ber-ID `USB\`.
+- Job `uji-adb` membuat perangkat palsu yang sama lalu menguji online dan offline.
 
 ## Audit Steam Deck Tools (ayufan 0.7.4)
 

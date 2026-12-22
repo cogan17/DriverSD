@@ -36,7 +36,9 @@ Kalau EXE diblokir antivirus, pakai `Install-SD.bat`, `Install-SDTools.bat` atau
 3. Opsional: kalau ingin AMD Adrenalin ikut terpasang, jalankan
    `Unduh-Adrenalin.bat` di PC Windows yang punya internet. Paket AMD tidak boleh
    dibagikan ulang, jadi harus diunduh langsung dari AMD (656 MB).
-4. Di Steam Deck, buka folder itu lalu klik dua kali `DriverSD.exe`.
+4. Opsional: jalankan juga `Unduh-ADB.bat` untuk driver USB Android dari Google
+   (9 MB). Tanpa itu, perangkat Android palsu tetap dibersihkan.
+5. Di Steam Deck, buka folder itu lalu klik dua kali `DriverSD.exe`.
 
 Folder `offline` harus tetap di sebelah `DriverSD.exe`. Tanpa paket AMD,
 Adrenalin dilewati dan bisa dipasang nanti dengan `DriverSD-Adrenalin.exe`.
@@ -58,5 +60,7 @@ Dari Command Prompt (EXE dan BAT menerima opsi yang sama):
 ```bat
 DriverSD.exe -TanpaTools        :: tanpa Steam Deck Tools
 DriverSD.exe -TanpaAdrenalin    :: tanpa AMD Software Adrenalin
+DriverSD.exe -TanpaAdb          :: tanpa driver USB Android (ADB)
+DriverSD.exe -HanyaAdb          :: driver USB Android (ADB) saja
 DriverSD.exe -TanpaRestart      :: jangan tawarkan restart
 ```

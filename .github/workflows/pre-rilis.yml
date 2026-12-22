@@ -208,6 +208,56 @@ jobs:
           Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
           Get-Content "$env:ProgramData\DriverSD\msiadrenalin.log" -Tail 40 -ErrorAction SilentlyContinue
 
+  # Buat perangkat ADB palsu bertanda seru seperti di Steam Deck pemilik, lalu pastikan
+  # DriverSD menghapusnya dan memasang driver Google tanpa dialog, online dan offline.
+  uji-adb:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Paket di driver/ besar dan tidak dipakai saat build
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/driver/
+
+      - name: Hapus perangkat palsu dan pasang driver Google
+        timeout-minutes: 5
+        run: |
+          function Palsu { @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -like 'ROOT\ANDROIDUSBDEVICECLASS\*' }) }
+          function Penerbit { @(Get-ChildItem Cert:\LocalMachine\TrustedPublisher | Where-Object { $_.Subject -like '*Google LLC*' }).Count }
+          $awal = Penerbit
+          foreach ($putaran in 1, 2) {
+            .\.github\uji\perangkat-adb-palsu.ps1
+            pnputil /scan-devices | Out-Null
+            Start-Sleep 5
+            $p = Palsu
+            $p | ForEach-Object { Write-Host "sebelum: kode $($_.ConfigManagerErrorCode) $($_.Name) [$($_.PNPDeviceID)]" }
+            if (@($p | Where-Object { $_.ConfigManagerErrorCode -ne 0 }).Count -ne 2) { throw 'perangkat palsu bertanda seru tidak terbentuk' }
+            if ($putaran -eq 2) {
+              New-Item -ItemType Directory offline | Out-Null
+              Copy-Item launcher\offline\Unduh-ADB.bat .
+              '' | cmd /c Unduh-ADB.bat
+              if ($LASTEXITCODE -ne 0) { throw 'Unduh-ADB.bat gagal' }
+            }
+            'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdb -TanpaRestart
+            if ($LASTEXITCODE -ne 0) { throw "kode keluar $LASTEXITCODE" }
+            if ((Palsu).Count) { throw 'perangkat palsu masih ada' }
+          }
+          if (-not ((pnputil /enum-drivers) -match 'android_winusb.inf')) { throw 'driver Google tidak terpasang' }
+          if ((Penerbit) -ne $awal) { throw 'sertifikat penerbit tidak dikembalikan' }
+          $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
+          $log = $log.Substring($log.LastIndexOf('--- mulai'))
+          if ($log -match 'mengunduh') { throw 'masih mengunduh padahal paket offline ada' }
+
+      - name: Log
+        if: always()
+        run: Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
+
   kemas:
     needs: steam-deck-tools
     runs-on: ubuntu-latest
@@ -252,7 +302,7 @@ jobs:
           curl -fsSL --retry 5 -o "$O/$(basename "$URL")" "$URL"
           echo "$HASH  $O/$(basename "$URL")" | sha256sum -c
           cp "$SDT_FILE" "$O/"
-          cp DriverSD.exe launcher/offline/Unduh-Adrenalin.bat launcher/offline/BACA-SAYA.txt "$P/"
+          cp DriverSD.exe launcher/offline/Unduh-Adrenalin.bat launcher/offline/Unduh-ADB.bat launcher/offline/BACA-SAYA.txt "$P/"
           # Isinya sudah terkompresi, jadi hanya digabung (-0)
           zip -0 -r -q DriverSD-Offline.zip "$P"
           unzip -tq DriverSD-Offline.zip
@@ -318,7 +368,7 @@ jobs:
           Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
 
   rilis:
-    needs: [uji-adrenalin, uji-offline]
+    needs: [uji-adrenalin, uji-adb, uji-offline]
     if: github.event_name != 'workflow_dispatch' || inputs.rilis
     runs-on: ubuntu-latest
     steps:
@@ -340,7 +390,7 @@ jobs:
 
           | File | Isi |
           |---|---|
-          | **DriverSD.exe** | Semua driver + Adrenalin + Steam Deck Tools (butuh internet) |
+          | **DriverSD.exe** | Semua driver + ADB + Adrenalin + Steam Deck Tools (butuh internet) |
           | **DriverSD-Offline.zip** | Semua driver + Steam Deck Tools, **tanpa internet** |
           | **DriverSD-Tools.exe** | Steam Deck Tools saja |
           | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin saja (driver APU dari Valve harus sudah terpasang) |
@@ -359,7 +409,7 @@ jobs:
 
           | File | Contents |
           |---|---|
-          | **DriverSD.exe** | All drivers + Adrenalin + Steam Deck Tools (needs internet) |
+          | **DriverSD.exe** | All drivers + ADB + Adrenalin + Steam Deck Tools (needs internet) |
           | **DriverSD-Offline.zip** | All drivers + Steam Deck Tools, **no internet needed** |
           | **DriverSD-Tools.exe** | Steam Deck Tools only |
           | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin only (Valve's APU driver must already be installed) |

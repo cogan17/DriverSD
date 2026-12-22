@@ -39,7 +39,9 @@ DriverSD's own messages are in Indonesian.
 3. Optional: if you want AMD Adrenalin installed too, run `Unduh-Adrenalin.bat` on
    a Windows PC with internet. AMD's package may not be redistributed, so it has
    to come straight from AMD (656 MB).
-4. On the Steam Deck, open that folder and double-click `DriverSD.exe`.
+4. Optional: also run `Unduh-ADB.bat` for Google's Android USB driver (9 MB).
+   Without it, fake Android devices are still cleaned up.
+5. On the Steam Deck, open that folder and double-click `DriverSD.exe`.
 
 The `offline` folder must stay next to `DriverSD.exe`. Without AMD's package,
 Adrenalin is skipped and can be installed later with `DriverSD-Adrenalin.exe`.
@@ -61,5 +63,7 @@ From Command Prompt (the EXE and BAT files take the same options):
 ```bat
 DriverSD.exe -TanpaTools        :: without Steam Deck Tools
 DriverSD.exe -TanpaAdrenalin    :: without AMD Software Adrenalin
+DriverSD.exe -TanpaAdb          :: without the Android USB driver (ADB)
+DriverSD.exe -HanyaAdb          :: Android USB driver (ADB) only
 DriverSD.exe -TanpaRestart      :: do not offer a restart
 ```

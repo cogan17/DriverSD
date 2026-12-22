@@ -13,7 +13,7 @@
 <h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.18/DriverSD.exe">🌐 Unduh versi ONLINE</a></h3>
 
 <p align="center">
-  Kecil. Semua driver, Adrenalin, dan Steam Deck Tools diunduh saat dipasang.<br>
+  Kecil. Semua driver, driver Android (ADB), Adrenalin, dan Steam Deck Tools diunduh saat dipasang.<br>
   Steam Deck harus tersambung internet.
 </p>
 
@@ -21,7 +21,7 @@
 
 <p align="center">
   Sekitar 840 MB. Semua driver dan Steam Deck Tools sudah di dalam.<br>
-  Untuk Adrenalin, jalankan <code>Unduh-Adrenalin.bat</code> dulu di PC. <a href="pasang.md#tanpa-internet">Caranya</a>
+  Untuk Adrenalin dan driver Android (ADB), jalankan <code>Unduh-Adrenalin.bat</code> dan <code>Unduh-ADB.bat</code> dulu di PC. <a href="pasang.md#tanpa-internet">Caranya</a>
 </p>
 
 ---

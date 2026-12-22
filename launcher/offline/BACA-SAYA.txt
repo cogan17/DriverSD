@@ -4,6 +4,7 @@ DriverSD OFFLINE - Steam Deck LCD
 1. Ekstrak SEMUA isi ZIP ini ke flashdisk atau kartu SD (bukan format ext4).
 2. Opsional, butuh internet: jalankan Unduh-Adrenalin.bat di PC lain kalau
    ingin AMD Adrenalin ikut terpasang. Tanpa itu, Adrenalin dilewati.
+   Unduh-ADB.bat sama caranya, untuk driver USB Android (ADB) dari Google.
 3. Di Steam Deck, buka folder ini lalu klik dua kali DriverSD.exe.
 Jangan menjalankan DriverSD.exe langsung dari dalam ZIP.
 
@@ -11,6 +12,7 @@ Jangan menjalankan DriverSD.exe langsung dari dalam ZIP.
 1. Extract EVERYTHING in this ZIP to a USB drive or SD card (not ext4).
 2. Optional, needs internet: run Unduh-Adrenalin.bat on another PC if you want
    AMD Adrenalin installed too. Without it, Adrenalin is skipped.
+   Unduh-ADB.bat works the same way, for Google's Android USB driver (ADB).
 3. On the Steam Deck, open this folder and double-click DriverSD.exe.
 Do not run DriverSD.exe from inside the ZIP.
 

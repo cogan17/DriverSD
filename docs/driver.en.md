@@ -23,6 +23,16 @@ are installed is custom. Copies of the original packages are in
 
 Valve provides these drivers as is, without official support for Windows.
 
+## Android USB driver (ADB)
+
+DriverSD installs Google's official USB driver (r13), downloaded straight from
+Google with its SHA256 and digital signature checked. `adb.exe` is not included.
+
+Old ADB installers often create fake Android devices that always show a warning
+sign (code 10) in Device Manager, even with no phone connected. Updating the driver
+cannot fix them, so DriverSD removes them. Real phones are not touched. Do not need
+it? Use the `-TanpaAdb` option.
+
 ## AMD Software Adrenalin
 
 Valve's driver package does not include the Adrenalin app, and AMD's full

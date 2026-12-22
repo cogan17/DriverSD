@@ -23,6 +23,16 @@ custom hanya cara memasangnya. Salinan paket aslinya ada di
 
 Valve menyediakan driver ini apa adanya, tanpa dukungan resmi untuk Windows.
 
+## Driver USB Android (ADB)
+
+DriverSD memasang driver USB resmi Google (r13), diunduh langsung dari Google
+dengan SHA256 dan tanda tangan digital yang dicek. Program `adb.exe` tidak ikut.
+
+Installer ADB lama sering membuat perangkat Android palsu yang selalu bertanda
+seru (kode 10) di Device Manager, walau tidak ada HP yang tersambung. Memperbarui
+driver tidak bisa memperbaikinya, jadi DriverSD menghapusnya. HP asli tidak
+tersentuh. Tidak perlu? Pakai opsi `-TanpaAdb`.
+
 ## AMD Software Adrenalin
 
 Paket driver Valve tidak berisi aplikasi Adrenalin, dan installer lengkap dari

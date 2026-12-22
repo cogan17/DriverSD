@@ -7,8 +7,10 @@
 param(
     [switch]$TanpaTools,      # tanpa Steam Deck Tools
     [switch]$TanpaAdrenalin,  # tanpa AMD Software Adrenalin
+    [switch]$TanpaAdb,        # tanpa driver USB Android (ADB)
     [switch]$HanyaTools,      # Steam Deck Tools saja
     [switch]$HanyaAdrenalin,  # AMD Software Adrenalin saja (driver APU harus sudah terpasang)
+    [switch]$HanyaAdb,        # driver USB Android (ADB) saja
     [switch]$TanpaRestart     # jangan tawarkan restart di akhir
 )
 
@@ -210,17 +212,23 @@ function Pasang($d, [int]$nomor) {
     }
 }
 
-# pnputil /add-driver /install dengan pengecekan kode keluar.
-function PasangInf([string]$inf) {
-    Tulis "   memasang $(Split-Path $inf -Leaf) (pnputil)..."
+# Jalankan pnputil, catat keluarannya ke log, dan kembalikan kode keluarnya.
+function Pnputil([string[]]$argumen) {
     # Windows PowerShell 5.1 mengubah stderr program native menjadi error;
     # dengan 'Stop' itu akan menghentikan script, jadi dilonggarkan di sini saja.
     $ErrorActionPreference = 'Continue'
-    $out = & "$env:SystemRoot\System32\pnputil.exe" /add-driver $inf /install 2>&1
+    $out = & "$env:SystemRoot\System32\pnputil.exe" $argumen 2>&1
     $kode = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     $out | ForEach-Object { try { Add-Content -LiteralPath $Log -Value "      $_" } catch { } }
     Tulis "   kode keluar pnputil: $kode"
+    return $kode
+}
+
+# pnputil /add-driver /install dengan pengecekan kode keluar.
+function PasangInf([string]$inf) {
+    Tulis "   memasang $(Split-Path $inf -Leaf) (pnputil)..."
+    $kode = Pnputil @('/add-driver', $inf, '/install')
     # 259 = driver sudah ditambahkan, tapi tidak ada perangkat yang perlu diperbarui
     # (biasanya karena versi yang sama sudah terpasang).
     if ($kode -eq 259) { Tulis '   driver sudah ada / sudah terbaru' }
@@ -650,6 +658,74 @@ function PintasanAdrenalin([string]$exe) {
     Tulis '   pintasan "AMD Software Adrenalin Edition" dibuat di Start Menu'
 }
 
+# Driver USB Android (ADB) resmi Google r13. Lisensi Android SDK tidak mengizinkan
+# paketnya dibagikan ulang, jadi selalu diunduh dari Google (SHA256 tetap).
+$AdbNama = 'usb_driver_r13-windows.zip'
+$AdbUrl  = "https://dl.google.com/android/repository/$AdbNama"
+$AdbHash = '360b01d3dfb6c41621a3a64ae570dfac2c9a40cca1b5a1f136ae90d02f5e9e0b'
+
+# Perangkat Android palsu: dibuat manual oleh installer ADB lama (ID diawali ROOT\, bukan
+# USB\), jadi tidak punya perangkat keras dan selalu bertanda seru (kode 10). Driver apa
+# pun tidak bisa memperbaikinya; harus dihapus. HP yang asli selalu ber-ID USB\.
+function AdbPalsu {
+    @(Get-CimInstance Win32_PnPEntity | Where-Object {
+        $_.PNPDeviceID -like 'ROOT\ANDROIDUSBDEVICECLASS\*' -and $null -ne $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 0 })
+}
+
+function BuangAdbPalsu {
+    $palsu = @(AdbPalsu)
+    if ($palsu.Count -eq 0) { Tulis '   tidak ada perangkat Android palsu'; return }
+    $restart = $false
+    foreach ($p in $palsu) {
+        Tulis "   menghapus perangkat palsu: $($p.Name)  |  kode $($p.ConfigManagerErrorCode)  [$($p.PNPDeviceID)]"
+        $kode = Pnputil @('/remove-device', $p.PNPDeviceID)
+        if ($kode -eq 3010 -or $kode -eq 1641) { $restart = $true }
+    }
+    $sisa = @(AdbPalsu)
+    if ($sisa.Count -eq 0) { Tulis '   perangkat palsu sudah dihapus' 'Green'; return }
+    if (-not $restart) { throw "$($sisa.Count) perangkat Android palsu tidak bisa dihapus. Hapus lewat Device Manager (klik kanan, Uninstall device)." }
+    $script:PerluRestart = $true
+    Tulis '   perangkat palsu hilang sesudah restart' 'DarkYellow'
+}
+
+function PasangAdb {
+    BuangAdbPalsu
+    $zip = Join-Path $Kerja $AdbNama
+    if (-not (AmbilOffline $AdbNama $zip $AdbHash)) {
+        if (-not $internet) {
+            Tulis '   driver USB Google dilewati: tidak ada internet dan paketnya tidak ada di folder offline (Unduh-ADB.bat)' 'DarkYellow'
+            return
+        }
+        Tulis '   mengunduh driver USB resmi Google (9 MB)...'
+        Unduh $AdbUrl $zip
+        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+        if ($hash -ne $AdbHash) {
+            Remove-Item -LiteralPath $zip -Force
+            throw "Checksum driver USB Google tidak cocok (didapat $hash). File dihapus; coba lagi."
+        }
+        Tulis '   checksum SHA256 cocok'
+    }
+    $folder = Join-Path $Kerja 'xadb'
+    Ekstrak $zip $folder
+    $inf = Cari $folder 'android_winusb.inf'
+    $cat = Cari $folder 'androidwinusba64.cat'
+    if (-not $inf -or -not $cat) { throw "isi $AdbNama tidak lengkap" }
+    $ttd = Get-AuthenticodeSignature -LiteralPath $cat.FullName
+    if ($ttd.Status -ne 'Valid' -or $ttd.SignerCertificate.Subject -notlike '*O=Google LLC*') {
+        throw "tanda tangan driver USB Google tidak valid ($($ttd.Status))"
+    }
+    # Driver ini ditandatangani Google, bukan Microsoft, jadi Windows menampilkan dialog
+    # konfirmasi. Penerbitnya dipercaya hanya selama pemasangan, lalu dikembalikan.
+    $toko = New-Object Security.Cryptography.X509Certificates.X509Store('TrustedPublisher', 'LocalMachine')
+    $toko.Open('ReadWrite')
+    try {
+        $baru = -not $toko.Certificates.Contains($ttd.SignerCertificate)
+        if ($baru) { $toko.Add($ttd.SignerCertificate) }
+        try { PasangInf $inf.FullName }
+        finally { if ($baru) { $toko.Remove($ttd.SignerCertificate) } }
+    } finally { $toko.Close() }
+}
+
 function Tanya([string]$pesan, [bool]$bawaan) {
     $j = Read-Host $pesan
     if ([string]::IsNullOrWhiteSpace($j)) { return $bawaan }
@@ -664,6 +740,7 @@ try { Clear-Host } catch { }
 Write-Host '=============================================' -ForegroundColor Cyan
 if ($HanyaTools)         { Write-Host '   DriverSD - Steam Deck Tools'       -ForegroundColor Cyan }
 elseif ($HanyaAdrenalin) { Write-Host '   DriverSD - AMD Software Adrenalin' -ForegroundColor Cyan }
+elseif ($HanyaAdb)       { Write-Host '   DriverSD - Driver USB Android (ADB)' -ForegroundColor Cyan }
 else                     { Write-Host '   DriverSD - Driver Windows Steam Deck LCD' -ForegroundColor Cyan }
 Write-Host "   Versi: $Versi" -ForegroundColor Cyan
 Write-Host '=============================================' -ForegroundColor Cyan
@@ -677,7 +754,8 @@ if (-not [Environment]::Is64BitOperatingSystem) {
     Write-Host 'Driver Steam Deck hanya untuk Windows 64-bit.' -ForegroundColor Red
     exit 1
 }
-if (($HanyaTools -and ($TanpaTools -or $HanyaAdrenalin)) -or ($HanyaAdrenalin -and $TanpaAdrenalin)) {
+if (([int][bool]$HanyaTools + [int][bool]$HanyaAdrenalin + [int][bool]$HanyaAdb) -gt 1 -or
+    ($HanyaTools -and $TanpaTools) -or ($HanyaAdrenalin -and $TanpaAdrenalin) -or ($HanyaAdb -and $TanpaAdb)) {
     Write-Host 'Kombinasi opsi -Hanya... dan -Tanpa... ini tidak bisa dipakai bersamaan.' -ForegroundColor Red
     exit 1
 }
@@ -703,9 +781,10 @@ if ($model -like '*Galileo*' -or $bios -like 'F7G*') {
     if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
 }
 
-$pakaiTools     = -not $TanpaTools -and -not $HanyaAdrenalin
-$pakaiAdrenalin = -not $TanpaAdrenalin -and -not $HanyaTools
-if ($HanyaTools -or $HanyaAdrenalin) { $Driver = @() }
+$pakaiTools     = -not $TanpaTools -and -not $HanyaAdrenalin -and -not $HanyaAdb
+$pakaiAdrenalin = -not $TanpaAdrenalin -and -not $HanyaTools -and -not $HanyaAdb
+$pakaiAdb       = -not $TanpaAdb -and -not $HanyaTools -and -not $HanyaAdrenalin
+if ($HanyaTools -or $HanyaAdrenalin -or $HanyaAdb) { $Driver = @() }
 
 Tulis "Folder kerja: $Kerja"
 $internet   = AdaInternet
@@ -752,13 +831,20 @@ if ($pakaiTools) {
 }
 
 $gagal = @()
-$total = $Driver.Count + [int]$pakaiAdrenalin + [int]$pakaiTools
+$total = $Driver.Count + [int]$pakaiAdb + [int]$pakaiAdrenalin + [int]$pakaiTools
 $i = 0
 foreach ($d in $Driver) {
     $i++
     Tulis "`n>> [$i/$total] $($d.Nama)" 'Cyan'
     try { Pasang $d $i; Tulis '   selesai' 'Green' }
     catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += $d.Nama }
+}
+
+if ($pakaiAdb) {
+    $i++
+    Tulis "`n>> [$i/$total] Driver USB Android (ADB)" 'Cyan'
+    try { PasangAdb; Tulis '   selesai' 'Green' }
+    catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += 'Driver USB Android (ADB)' }
 }
 
 if ($pakaiAdrenalin) {
@@ -785,7 +871,7 @@ if ($gagal.Count -eq 0) {
 } else {
     Tulis ('Gagal: ' + ($gagal -join ', ') + '. Jalankan ulang untuk mencoba lagi (file yang sudah lengkap tidak diunduh ulang).') 'Red'
 }
-if ($Driver.Count -gt 0) { CekPerangkat }
+if ($Driver.Count -gt 0 -or $HanyaAdb) { CekPerangkat }
 Tulis "Log: $Log"
 
 if (-not $TanpaRestart -and ($Driver.Count -gt 0 -or $script:PerluRestart)) {

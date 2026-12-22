@@ -13,7 +13,7 @@
 <h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.18/DriverSD.exe">🌐 Download ONLINE version</a></h3>
 
 <p align="center">
-  Small. All drivers, Adrenalin and Steam Deck Tools are downloaded during setup.<br>
+  Small. All drivers, the Android (ADB) driver, Adrenalin and Steam Deck Tools are downloaded during setup.<br>
   The Steam Deck needs an internet connection.
 </p>
 
@@ -21,7 +21,7 @@
 
 <p align="center">
   About 840 MB. All drivers and Steam Deck Tools are included.<br>
-  For Adrenalin, run <code>Unduh-Adrenalin.bat</code> on a PC first. <a href="pasang.en.md#without-internet">How to</a>
+  For Adrenalin and the Android (ADB) driver, run <code>Unduh-Adrenalin.bat</code> and <code>Unduh-ADB.bat</code> on a PC first. <a href="pasang.en.md#without-internet">How to</a>
 </p>
 
 ---
