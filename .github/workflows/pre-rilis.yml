@@ -230,22 +230,30 @@ jobs:
         run: |
           function Palsu { @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -like 'ROOT\ANDROIDUSBDEVICECLASS\*' }) }
           function Penerbit { @(Get-ChildItem Cert:\LocalMachine\TrustedPublisher | Where-Object { $_.Subject -like '*Google LLC*' }).Count }
+          function Jalankan {
+            'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdb -TanpaRestart | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "kode keluar $LASTEXITCODE" }
+          }
           $awal = Penerbit
-          foreach ($putaran in 1, 2) {
-            .\.github\uji\perangkat-adb-palsu.ps1
-            pnputil /scan-devices | Out-Null
-            Start-Sleep 5
+          if ((pnputil /enum-drivers) -match 'android_winusb.inf') { throw 'driver Google sudah ada di runner, uji senyap tidak berarti' }
+          # 1. Belum ada driver maupun perangkat palsu: pemasangan harus senyap (online)
+          Jalankan
+          # 2. Dengan perangkat palsu bertanda seru: online, lalu dari paket offline
+          $url = (Select-String -Path Install-SD.ps1 -Pattern "usb_driver_r\d+-windows\.zip").Matches[0].Value
+          Invoke-WebRequest -Uri "https://dl.google.com/android/repository/$url" -OutFile adb.zip -UseBasicParsing
+          Expand-Archive adb.zip adb
+          foreach ($putaran in 'online', 'offline') {
+            .\.github\uji\perangkat-adb-palsu.ps1 -Inf "$PWD\adb\usb_driver\android_winusb.inf"
             $p = Palsu
-            $p | ForEach-Object { Write-Host "sebelum: kode $($_.ConfigManagerErrorCode) $($_.Name) [$($_.PNPDeviceID)]" }
+            $p | ForEach-Object { Write-Host "sebelum ($putaran): kode $($_.ConfigManagerErrorCode) $($_.Name) [$($_.PNPDeviceID)]" }
             if (@($p | Where-Object { $_.ConfigManagerErrorCode -ne 0 }).Count -ne 2) { throw 'perangkat palsu bertanda seru tidak terbentuk' }
-            if ($putaran -eq 2) {
+            if ($putaran -eq 'offline') {
               New-Item -ItemType Directory offline | Out-Null
               Copy-Item launcher\offline\Unduh-ADB.bat .
               '' | cmd /c Unduh-ADB.bat
               if ($LASTEXITCODE -ne 0) { throw 'Unduh-ADB.bat gagal' }
             }
-            'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdb -TanpaRestart
-            if ($LASTEXITCODE -ne 0) { throw "kode keluar $LASTEXITCODE" }
+            Jalankan
             if ((Palsu).Count) { throw 'perangkat palsu masih ada' }
           }
           if (-not ((pnputil /enum-drivers) -match 'android_winusb.inf')) { throw 'driver Google tidak terpasang' }
