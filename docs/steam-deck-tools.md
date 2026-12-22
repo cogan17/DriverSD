@@ -24,6 +24,8 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](../steam-deck
 - **Pointer tidak mudah jalan sendiri di profil Desktop.** Zona mati stik
   diperbesar dan bisa diatur di Settings Steam Controller
   (`DesktopJoystickDeadzone`).
+- **Log Steam Controller tidak lagi membengkak.** Perubahan status baterai yang
+  muncul beberapa kali per detik tidak dicatat lagi.
 - **Dependensi tidak lagi lewat `winget`.** .NET 6, Visual C++ dan ViGEmBus
   ikut dibundel (installer resmi bertanda tangan digital) dan dipasang senyap.
 - Perbaikan kecil installer (folder instalasi ulang, uninstall bersih), dan

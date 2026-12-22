@@ -126,7 +126,7 @@ setiap mode senyap punya cara cadangan.
 - Log SteamController 2026-12-21 (4,3 MB) berisi 62 ribu baris
   `SystemEvents_PowerModeChanged: StatusChange` (sampai 4 per detik). Asalnya
   `SteamController/Controller.cs` ayufan yang mencatat setiap event daya; aksinya hanya
-  untuk Suspend/Resume, jadi hanya memperbesar log. Belum dipatch.
+  untuk Suspend/Resume, jadi hanya memperbesar log. `StatusChange` tidak dicatat lagi sejak patch 0005.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu

@@ -1,0 +1,16 @@
+diff --git a/SteamController/Controller.cs b/SteamController/Controller.cs
+index 2f44620..394e5c0 100644
+--- a/SteamController/Controller.cs
++++ b/SteamController/Controller.cs
+@@ -195,7 +195,10 @@ namespace SteamController
+ 
+         private void SystemEvents_PowerModeChanged(object sender, PowerModeChangedEventArgs e)
+         {
+-            Log.TraceLine("SystemEvents_PowerModeChanged: {0}", e.Mode);
++            // DriverSD: Windows can raise StatusChange several times per second (62,000 log
++            // lines in one day on a Steam Deck LCD), and nothing here acts on it
++            if (e.Mode != PowerModes.StatusChange)
++                Log.TraceLine("SystemEvents_PowerModeChanged: {0}", e.Mode);
+ 
+             switch (e.Mode)
+             {

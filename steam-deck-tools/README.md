@@ -77,6 +77,13 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
 - Perhitungan zona mati memakai `long`, karena stik yang didorong penuh ke
   sudut bisa melebihi batas `int`.
 
+### `0005-powermode-log-spam.patch` (Steam Controller)
+
+- Windows bisa mengirim event `StatusChange` (baterai/cas) beberapa kali per
+  detik, dan versi asli mencatat semuanya: 62 ribu baris (4,3 MB) dalam sehari.
+  Event itu tidak dipakai untuk apa pun, jadi sekarang tidak dicatat. Suspend
+  dan Resume tetap dicatat dan ditangani seperti biasa.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,
