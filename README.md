@@ -29,7 +29,7 @@
 
 |   |   |
 |---|---|
-| 📥 **[Cara pasang](docs/pasang.md)** | Persiapan, langkah, dan opsi |
+| 📥 **[Panduan lengkap](docs/pasang.md)** | Persiapan, langkah, dan solusi masalah |
 | 🧩 **[Driver & Adrenalin](docs/driver.md)** | Apa saja yang dipasang |
 | 🎮 **[Steam Deck Tools](docs/steam-deck-tools.md)** | Kipas, TDP, batas cas, controller |
 | 🩺 **[Masalah & log](docs/masalah-dan-log.md)** | Kalau ada yang tidak beres |

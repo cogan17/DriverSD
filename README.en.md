@@ -29,7 +29,7 @@
 
 |   |   |
 |---|---|
-| 📥 **[Install](docs/pasang.en.md)** | Preparation, steps and options |
+| 📥 **[Full guide](docs/pasang.en.md)** | Preparation, steps and problem fixes |
 | 🧩 **[Drivers & Adrenalin](docs/driver.en.md)** | What gets installed |
 | 🎮 **[Steam Deck Tools](docs/steam-deck-tools.en.md)** | Fan, TDP, charge limit, controller |
 | 🩺 **[Problems & logs](docs/masalah-dan-log.en.md)** | If something goes wrong |

@@ -1,6 +1,12 @@
-# Cara pasang
+# Panduan lengkap
 
 [← Halaman depan](../README.md) · [English](pasang.en.md)
+
+**Isi:** [Sebelum mulai](#sebelum-mulai) · [Langkah](#langkah) ·
+[Tanpa internet](#tanpa-internet) · [Cek versi](#cek-versi) ·
+[Sesudah restart](#sesudah-restart) ·
+[Masalah dan solusinya](#masalah-yang-pernah-terjadi-dan-solusinya) ·
+[Opsi lanjutan](#opsi-lanjutan)
 
 ## Sebelum mulai
 
@@ -52,6 +58,93 @@ Adrenalin dilewati dan bisa dipasang nanti dengan `DriverSD-Adrenalin.exe`.
 
 Versi terbaru selalu tertulis di [halaman unduh](unduh.md). Rilis sebelum pre.18
 menampilkan `1.0.0.0` di Properties.
+
+## Sesudah restart
+
+Periksa ini satu per satu:
+
+- **GPU:** di Device Manager → Display adapters tertulis `AMD Custom GPU 0405` tanpa
+  tanda seru.
+- **Adrenalin:** buka "AMD Software Adrenalin Edition" dari Start Menu.
+- **Kartu SD:** muncul di File Explorer.
+- **Steam Deck Tools:** ikonnya ada di dekat jam. Batas cas dipilih di Power Control →
+  Charge Limit (50% sampai 100%).
+
+## Masalah yang pernah terjadi dan solusinya
+
+Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memakai
+[versi terbaru](unduh.md).
+
+### Driver dan aplikasi
+
+| Yang terlihat | Penyebab dan solusi |
+|---|---|
+| GPU bertanda seru, **kode 43**, tepat sesudah pemasangan | Normal. Restart, lalu cek lagi |
+| Log menulis `ResultCode: -3` di pembaca kartu SD | Drivernya sudah pernah dipasang. DriverSD otomatis memakai cara lain; lihat apakah barisnya diakhiri `selesai` |
+| Kartu SD tidak terbaca | Kartu berformat SteamOS (ext4) memang tidak bisa dibaca Windows. Kalau bukan itu, jalankan ulang DriverSD versi terbaru |
+| Charge Limit selalu kembali ke 70% | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru |
+| Pointer turun sendiri di profil Desktop | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru. Kalau masih, tutup Steam sepenuhnya, lalu naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
+| Log Steam Controller berukuran beberapa MB | Sudah diperbaiki. Log lama di `Documents\SteamDeckTools\Logs` aman dihapus |
+
+### "Android Phone" bertanda seru
+
+Kalau tanda serunya tetap ada walau tidak ada HP yang dicolok, itu perangkat **palsu**
+sisa installer ADB lama. Memperbarui driver tidak akan memperbaikinya; harus dihapus.
+`DriverSD.exe` melakukannya otomatis. Untuk bagian ini saja, buka Command Prompt di
+folder EXE:
+
+```bat
+DriverSD.exe -HanyaAdb
+```
+
+Kalau masih ada, klik kanan tombol Start → **Terminal (Admin)**, lalu jalankan di
+PowerShell:
+
+```powershell
+Get-PnpDevice | Where-Object InstanceId -like 'ROOT\ANDROIDUSBDEVICECLASS\*' | ForEach-Object { $_.InstanceId; pnputil /remove-device $_.InstanceId }
+```
+
+HP asli tidak tersentuh, karena ID-nya diawali `USB\`.
+
+### "Android Phone" abu-abu atau tidak terlihat
+
+Ini normal. Device Manager hanya menampilkan perangkat yang sedang tersambung. Entri
+abu-abu adalah catatan HP yang pernah dicolok, dan hanya terlihat kalau **View → Show
+hidden devices** dicentang. Hilangkan centangnya supaya bersih.
+
+HP yang memakai driver bawaan Windows muncul di tempat lain. Contohnya, Xiaomi 14T Pro
+ada di **Universal Serial Bus devices**, bukan di "Android Phone".
+
+### Cek apakah HP terdeteksi ADB
+
+`adb.exe` tidak ikut dipasang. Unduh
+[SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) dari
+Google, ekstrak, lalu jalankan di foldernya:
+
+```bat
+adb devices
+```
+
+| Hasil | Artinya |
+|---|---|
+| `device` | Berhasil, HP siap dipakai |
+| `unauthorized` | Buka kunci layar HP, lalu ketuk **Izinkan** |
+| Daftar kosong | HP belum terdeteksi, ikuti langkah di bawah |
+
+Kalau daftarnya kosong:
+
+1. Pakai kabel **data**, bukan kabel khusus cas. Coba juga port lain.
+2. Di HP, ketuk **Nomor build** 7 kali (Xiaomi: **Versi OS**) di Tentang ponsel, lalu
+   nyalakan **USB debugging** di Opsi pengembang.
+3. Ubah mode USB di HP ke **Transfer file**, lalu ketuk **Izinkan**.
+4. Jalankan `adb kill-server`, lalu `adb devices` lagi.
+
+### Tanda seru yang boleh diabaikan
+
+`ACPI\VLV0100` dan `ACPI\PRP0001` (kode 28) tidak punya driver di paket LCD Valve.
+Perangkat dari aplikasi lain, misalnya Skizze Pen, juga bukan bagian DriverSD.
+
+Masih bermasalah? Lihat [Masalah dan log](masalah-dan-log.md).
 
 ## Opsi lanjutan
 

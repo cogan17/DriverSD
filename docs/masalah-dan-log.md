@@ -2,6 +2,9 @@
 
 [← Halaman depan](../README.md) · [English](masalah-dan-log.en.md)
 
+Kasus lain beserta langkahnya, termasuk ADB dan tanda seru di Device Manager, ada di
+[Panduan lengkap](pasang.md#masalah-yang-pernah-terjadi-dan-solusinya).
+
 | Masalah | Coba ini |
 |---------|----------|
 | Ada langkah yang gagal | Jalankan ulang DriverSD. File yang sudah lengkap tidak diunduh lagi |

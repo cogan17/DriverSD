@@ -1,6 +1,14 @@
-# Install
+# Full guide
 
 [← Front page](../README.en.md) · [Bahasa Indonesia](pasang.md)
+
+**Contents:** [Before you start](#before-you-start) ·
+[Steps](#steps) ·
+[Without internet](#without-internet) ·
+[Check the version](#check-the-version) ·
+[After the restart](#after-the-restart) ·
+[Problems seen so far and how to fix them](#problems-seen-so-far-and-how-to-fix-them) ·
+[Advanced options](#advanced-options)
 
 ## Before you start
 
@@ -55,6 +63,92 @@ Adrenalin is skipped and can be installed later with `DriverSD-Adrenalin.exe`.
 
 The newest version is always shown on the [download page](unduh.en.md). Releases
 before pre.18 show `1.0.0.0` in Properties.
+
+## After the restart
+
+Check these one by one:
+
+- **GPU:** Device Manager → Display adapters shows `AMD Custom GPU 0405` without a
+  warning sign.
+- **Adrenalin:** open "AMD Software Adrenalin Edition" from the Start Menu.
+- **SD card:** shows up in File Explorer.
+- **Steam Deck Tools:** the icons are near the clock. Pick the charge limit in Power
+  Control → Charge Limit (50% to 100%).
+
+## Problems seen so far and how to fix them
+
+All of these happened on a real Steam Deck LCD. Make sure you use the
+[newest version](unduh.en.md) first.
+
+### Drivers and apps
+
+| What you see | Cause and fix |
+|---|---|
+| GPU warning sign, **code 43**, right after installing | Normal. Restart, then check again |
+| The log says `ResultCode: -3` for the SD card reader | The driver was installed before. DriverSD switches to another method by itself; check that the step ends with `selesai` (done) |
+| SD card is not readable | Windows cannot read cards formatted by SteamOS (ext4). Otherwise, run the newest DriverSD again |
+| Charge Limit always goes back to 70% | Fixed. Run the newest `DriverSD-Tools.exe` |
+| Pointer drifts down in the Desktop profile | Fixed. Run the newest `DriverSD-Tools.exe`. If it still drifts, close Steam completely, then raise `DesktopJoystickDeadzone` in Steam Controller's Settings |
+| Steam Controller log is several MB | Fixed. Old logs in `Documents\SteamDeckTools\Logs` are safe to delete |
+
+### "Android Phone" has a warning sign
+
+If the warning stays even with no phone connected, it is a **fake** device left by an old
+ADB installer. Updating the driver will not fix it; it has to be removed. `DriverSD.exe`
+does this automatically. To run only this part, open Command Prompt in the EXE's folder:
+
+```bat
+DriverSD.exe -HanyaAdb
+```
+
+If it is still there, right-click the Start button → **Terminal (Admin)**, then run this
+in PowerShell:
+
+```powershell
+Get-PnpDevice | Where-Object InstanceId -like 'ROOT\ANDROIDUSBDEVICECLASS\*' | ForEach-Object { $_.InstanceId; pnputil /remove-device $_.InstanceId }
+```
+
+Real phones are not touched, because their IDs start with `USB\`.
+
+### "Android Phone" is gray or missing
+
+This is normal. Device Manager only shows devices that are connected right now. Gray
+entries are records of phones that were connected before, and only show when **View →
+Show hidden devices** is ticked. Untick it for a clean list.
+
+Phones that use Windows' built-in driver show up elsewhere. For example, the Xiaomi 14T
+Pro is under **Universal Serial Bus devices**, not "Android Phone".
+
+### Check whether ADB sees your phone
+
+`adb.exe` is not installed. Download
+[SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from
+Google, extract it, then run this in its folder:
+
+```bat
+adb devices
+```
+
+| Result | Meaning |
+|---|---|
+| `device` | It works, the phone is ready |
+| `unauthorized` | Unlock the phone, then tap **Allow** |
+| Empty list | The phone is not detected, follow the steps below |
+
+If the list is empty:
+
+1. Use a **data** cable, not a charge-only one. Try another port too.
+2. On the phone, tap **Build number** 7 times (Xiaomi: **OS version**) in About phone,
+   then turn on **USB debugging** in Developer options.
+3. Switch the phone's USB mode to **File transfer**, then tap **Allow**.
+4. Run `adb kill-server`, then `adb devices` again.
+
+### Warning signs you can ignore
+
+`ACPI\VLV0100` and `ACPI\PRP0001` (code 28) have no driver in Valve's LCD package.
+Devices from other apps, such as Skizze Pen, are not part of DriverSD either.
+
+Still stuck? See [Problems and logs](masalah-dan-log.en.md).
 
 ## Advanced options
 

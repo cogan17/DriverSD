@@ -2,6 +2,9 @@
 
 [← Front page](../README.en.md) · [Bahasa Indonesia](masalah-dan-log.md)
 
+More cases with step-by-step fixes, including ADB and Device Manager warning signs, are in
+the [Full guide](pasang.en.md#problems-seen-so-far-and-how-to-fix-them).
+
 | Problem | Try this |
 |---------|----------|
 | A step failed | Run DriverSD again. Files that are already complete are not downloaded again |

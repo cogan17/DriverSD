@@ -28,5 +28,5 @@
 
 <p align="center">
   Hanya satu bagian: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
-  <br><a href="../README.md">← Halaman depan</a> &nbsp;·&nbsp; <a href="pasang.md">Cara pasang</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">Semua versi</a>
+  <br><a href="../README.md">← Halaman depan</a> &nbsp;·&nbsp; <a href="pasang.md">Panduan lengkap</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">Semua versi</a>
 </p>

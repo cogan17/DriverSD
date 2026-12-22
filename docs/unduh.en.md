@@ -28,5 +28,5 @@
 
 <p align="center">
   Just one part: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
-  <br><a href="../README.en.md">← Front page</a> &nbsp;·&nbsp; <a href="pasang.en.md">Install guide</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">All versions</a>
+  <br><a href="../README.en.md">← Front page</a> &nbsp;·&nbsp; <a href="pasang.en.md">Full guide</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">All versions</a>
 </p>
