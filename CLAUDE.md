@@ -56,6 +56,8 @@ pemilik repo memakai LCD). Default branch: `Utama`.
   membangunnya di Windows, membuat installer NSIS dengan dependensi dibundel,
   lalu mengisi `$SdtTag`/`$SdtFile`/`$SdtHash` di `Install-SD.ps1` sebelum EXE
   dibuat. Penanda `__...__` di file itu jangan diubah.
+- `README.md` adalah halaman depan: singkat dan elegan, senada dengan repo pemilik
+  yang lain (permintaan pemilik). Penjelasan panjang masuk ke `docs/`, bukan ke README.
 
 ## Sumber
 

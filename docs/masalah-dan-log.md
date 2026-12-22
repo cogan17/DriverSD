@@ -1,0 +1,20 @@
+# Masalah dan log
+
+[← Halaman depan](../README.md)
+
+| Masalah | Coba ini |
+|---------|----------|
+| Ada langkah yang gagal | Jalankan ulang DriverSD. File yang sudah lengkap tidak diunduh lagi |
+| GPU bermasalah (kode 43) tepat setelah pemasangan | Restart |
+| Kartu SD tidak terbaca | Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows |
+| Charge Limit menampilkan `?` sesudah dipilih | Kirim log Steam Deck Tools |
+| Pointer jalan sendiri di profil Desktop | Tutup Steam sepenuhnya. Kalau masih, naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
+
+## Lokasi log
+
+- DriverSD: `C:\ProgramData\DriverSD\DriverSD.log`
+- Steam Deck Tools: `Documents\SteamDeckTools\Logs`
+
+Kalau semua langkah berhasil, file unduhan dihapus otomatis dan hanya log yang
+disimpan. Lapor masalah lewat [Issues](https://github.com/cogan17/DriverSD/issues)
+dengan melampirkan log itu.
