@@ -1,6 +1,6 @@
 # Membuat EXE
 
-[← Halaman depan](../README.md)
+[← Halaman depan](../README.md) · [English](membuat-exe.en.md)
 
 Di Linux dengan MinGW (`apt install gcc-mingw-w64-x86-64`):
 

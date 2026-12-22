@@ -1,6 +1,6 @@
 # Masalah dan log
 
-[← Halaman depan](../README.md)
+[← Halaman depan](../README.md) · [English](masalah-dan-log.en.md)
 
 | Masalah | Coba ini |
 |---------|----------|

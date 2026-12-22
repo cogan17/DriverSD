@@ -1,6 +1,6 @@
 # Cara pasang
 
-[← Halaman depan](../README.md)
+[← Halaman depan](../README.md) · [English](pasang.en.md)
 
 ## Sebelum mulai
 

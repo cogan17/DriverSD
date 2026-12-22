@@ -58,6 +58,7 @@ pemilik repo memakai LCD). Default branch: `Utama`.
   dibuat. Penanda `__...__` di file itu jangan diubah.
 - `README.md` adalah halaman depan: singkat dan elegan, senada dengan repo pemilik
   yang lain (permintaan pemilik). Penjelasan panjang masuk ke `docs/`, bukan ke README.
+  Setiap halaman punya versi Inggris (`*.en.md`); ubah keduanya bersamaan.
 
 ## Sumber
 

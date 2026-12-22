@@ -1,6 +1,6 @@
 # Steam Deck Tools
 
-[← Halaman depan](../README.md)
+[← Halaman depan](../README.md) · [English](steam-deck-tools.en.md)
 
 **[Steam Deck Tools](https://steam-deck-tools.ayufan.dev/)** 0.7.4 karya
 ayufan, dalam **versi custom DriverSD** (`SteamDeckTools-0.7.4-driversd-setup.exe`

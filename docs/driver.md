@@ -1,6 +1,6 @@
 # Driver dan Adrenalin
 
-[← Halaman depan](../README.md)
+[← Halaman depan](../README.md) · [English](driver.en.md)
 
 ## Yang dipasang
 
