@@ -30,6 +30,7 @@
 |   |   |
 |---|---|
 | **`DriverSD.exe`** | Semua driver + Adrenalin + Steam Deck Tools |
+| **`DriverSD-Offline.zip`** | Semua driver + Steam Deck Tools, tanpa internet |
 | **`DriverSD-Tools.exe`** | Steam Deck Tools saja |
 | **`DriverSD-Adrenalin.exe`** | AMD Software Adrenalin saja |
 

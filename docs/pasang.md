@@ -7,7 +7,8 @@
 - Hanya untuk Steam Deck **LCD**. DriverSD memberi peringatan kalau mendeteksi
   OLED atau perangkat lain.
 - Perlu internet. Karena driver Wi-Fi belum ada, pakai USB-C hub dengan port
-  Ethernet, atau USB tethering dari HP.
+  Ethernet, atau USB tethering dari HP. Tidak ada internet? Lihat
+  [Tanpa internet](#tanpa-internet).
 - Ruang kosong sekitar 5 GB, unduhan sekitar 1,4 GB (tanpa Adrenalin: 3 GB dan
   700 MB).
 
@@ -25,6 +26,20 @@ Kalau SmartScreen muncul ("Windows protected your PC"), klik
 
 Kalau EXE diblokir antivirus, pakai `Install-SD.bat`, `Install-SDTools.bat` atau
 `Install-SDAdrenalin.bat` dari repo ini. Hasilnya sama.
+
+## Tanpa internet
+
+1. Di PC atau HP yang punya internet, unduh **`DriverSD-Offline.zip`** (sekitar
+   840 MB) dari [Releases](https://github.com/cogan17/DriverSD/releases).
+2. Ekstrak **semua isinya** ke flashdisk atau kartu SD. Jangan pakai kartu
+   berformat SteamOS (ext4), karena Windows tidak bisa membacanya.
+3. Opsional: kalau ingin AMD Adrenalin ikut terpasang, jalankan
+   `Unduh-Adrenalin.bat` di PC Windows yang punya internet. Paket AMD tidak boleh
+   dibagikan ulang, jadi harus diunduh langsung dari AMD (656 MB).
+4. Di Steam Deck, buka folder itu lalu klik dua kali `DriverSD.exe`.
+
+Folder `offline` harus tetap di sebelah `DriverSD.exe`. Tanpa paket AMD,
+Adrenalin dilewati dan bisa dipasang nanti dengan `DriverSD-Adrenalin.exe`.
 
 ## Opsi lanjutan
 

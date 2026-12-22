@@ -30,7 +30,7 @@ pertama di setiap sesi, atur dan cek dengan `git log -1 --format='%an %ae %cn %c
   `Install-SD.ps1`, `launcher/`, `steam-deck-tools/`, atau workflow itu berubah
   di `Utama` (atau
   dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`, `DriverSD-Adrenalin.exe`,
-  `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
+  `DriverSD-Offline.zip`, `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
   `v1.0.0-pre.<nomor run>`.
 - EXE tidak di-commit ke repo (ada di `.gitignore`), hanya diunggah ke rilis.
 
@@ -48,7 +48,8 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 - `Install-SD.bat`, `Install-SDTools.bat`, `Install-SDAdrenalin.bat`: alternatif EXE dengan perilaku sama.
 - `driver/valve-lcd/`: paket asli driver LCD dari Valve (pondasi, permintaan
   pemilik). Tidak boleh diubah. Paket APU dipecah per 90 MB (batas GitHub 100 MB);
-  `driver/Gabung-APU.ps1` menggabungkannya. Installer tetap mengunduh dari Valve.
+  `driver/Gabung-APU.ps1` menggabungkannya. Dipakai workflow untuk
+  `DriverSD-Offline.zip`; SHA256-nya juga ada di `Hash` pada `$Driver`.
 - `steam-deck-tools/sumber/`: sumber asli ayufan, harus persis (workflow mengecek
   hash tree-nya). Perubahan hanya lewat `patches/`.
 - `steam-deck-tools/`: patch untuk build custom Steam Deck Tools (ayufan, tag
@@ -59,6 +60,10 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 - `README.md` adalah halaman depan: singkat dan elegan, senada dengan repo pemilik
   yang lain (permintaan pemilik). Penjelasan panjang masuk ke `docs/`, bukan ke README.
   Setiap halaman punya versi Inggris (`*.en.md`); ubah keduanya bersamaan.
+- Mode offline: folder `offline` di sebelah EXE/script dipakai lebih dulu, SHA256
+  wajib cocok. Launcher memberi path-nya lewat `DRIVERSD_DIR`. Paket Adrenalin tidak
+  ikut di ZIP; pengguna mengunduhnya dengan `launcher/offline/Unduh-Adrenalin.bat`.
+- Catatan rilis dua bahasa (Indonesia dan Inggris) di workflow.
 
 ## Sumber
 

@@ -79,6 +79,13 @@ int wmain(int argc, wchar_t **argv)
         return gagal(L"Tidak bisa menulis file sementara");
     }
 
+    /* Beri tahu script di mana EXE ini berada, untuk mencari folder "offline". */
+    static wchar_t asal[CMD_MAX];
+    DWORD a = GetModuleFileNameW(NULL, asal, CMD_MAX);
+    wchar_t *akhir = (a > 0 && a < CMD_MAX) ? wcsrchr(asal, L'\\') : NULL;
+    if (akhir) akhir[1] = L'\0';
+    SetEnvironmentVariableW(L"DRIVERSD_DIR", akhir ? asal : NULL);
+
     /* Susun baris perintah. */
     static wchar_t cmd[CMD_MAX];
     cmd[0] = L'\0';

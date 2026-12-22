@@ -27,4 +27,5 @@ Sumber: <https://help.steampowered.com/id/faqs/view/6121-ECCD-D643-BAA8>
 
 - Hak cipta tiap driver tetap milik pembuatnya (AMD, Realtek, BayHub, Cirrus
   Logic, Nuvoton) dan tunduk pada lisensi masing-masing.
-- `DriverSD.exe` tetap mengunduh paket yang sama langsung dari server Valve.
+- `DriverSD-Offline.zip` di halaman rilis dibuat dari paket ini. `DriverSD.exe`
+  tanpa folder `offline` mengunduh paket yang sama dari server Valve.

@@ -152,23 +152,42 @@ jobs:
           Write-Host "kode keluar: $($p.ExitCode)"
           if (@(0, 3010) -notcontains $p.ExitCode) { throw 'copot gagal' }
 
+      # Paket diunduh dulu dengan Unduh-Adrenalin.bat, lalu semua server unduhan
+      # diblokir: pemasangan harus berhasil hanya dari folder offline.
+      - name: Pasang Adrenalin tanpa internet
+        run: |
+          New-Item -ItemType Directory offline | Out-Null
+          Copy-Item launcher\offline\Unduh-Adrenalin.bat .
+          '' | cmd /c Unduh-Adrenalin.bat
+          if ($LASTEXITCODE -ne 0) { throw 'Unduh-Adrenalin.bat gagal' }
+          $url = (Select-String -Path Install-SD.ps1 -Pattern "^.ZipUrl\s*=\s*'(.+)'").Matches[0].Groups[1].Value
+          Invoke-WebRequest -Uri $url -OutFile "offline\$(Split-Path $url -Leaf)" -UseBasicParsing
+          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+          $asli = [IO.File]::ReadAllText($hosts)
+          try {
+            Add-Content $hosts "`r`n127.0.0.1 steamdeck-packages.steamos.cloud`r`n127.0.0.1 drivers.amd.com`r`n127.0.0.1 github.com"
+            ipconfig /flushdns | Out-Null
+            'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdrenalin -TanpaRestart
+            $kode = $LASTEXITCODE
+          } finally { [IO.File]::WriteAllText($hosts, $asli); ipconfig /flushdns | Out-Null }
+          if ($kode -ne 0) { throw "kode keluar $kode" }
+          if (-not (Test-Path "$env:ProgramFiles\AMD\CNext\CNext\RadeonSoftware.exe")) { throw 'RadeonSoftware.exe tidak ada' }
+          $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
+          $log = $log.Substring($log.LastIndexOf('--- mulai'))
+          if ($log -notmatch 'Tidak ada internet: memakai paket offline saja') { throw 'mode offline tidak aktif' }
+          if ($log -match 'mengunduh') { throw 'masih mengunduh padahal offline' }
+
       - name: Log
         if: always()
         run: |
           Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
           Get-Content "$env:ProgramData\DriverSD\msiadrenalin.log" -Tail 40 -ErrorAction SilentlyContinue
 
-  rilis:
-    needs: [steam-deck-tools, uji-adrenalin]
+  kemas:
+    needs: steam-deck-tools
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          # Paket di driver/ besar dan tidak dipakai saat build
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/driver/
 
       - uses: actions/download-artifact@v4
         with:
@@ -192,25 +211,144 @@ jobs:
       - name: Build EXE
         run: launcher/build.sh
 
+      - name: Buat paket offline
+        run: |
+          set -euo pipefail
+          P=DriverSD-Offline; O=$P/offline; V=driver/valve-lcd
+          APU=Aerith_Sephiroth_Windows_Driver_2309131113.zip
+          mkdir -p "$O"
+          cp $V/*.zip "$O/"
+          cat $V/$APU.0* > "$O/$APU"
+          (cd "$O" && sha256sum -c "$GITHUB_WORKSPACE/$V/SHA256SUMS.txt")
+          # Hash di Install-SD.ps1 harus sama dengan paket di repo
+          while read -r h _; do grep -q "Hash = '$h'" Install-SD.ps1 || { echo "hash $h tidak ada di Install-SD.ps1"; exit 1; }; done < $V/SHA256SUMS.txt
+          URL=$(sed -n "s/^\$ZipUrl *= *'\([^']*\)'.*/\1/p" Install-SD.ps1)
+          HASH=$(sed -n "s/^\$ZipHash *= *'\([^']*\)'.*/\1/p" Install-SD.ps1)
+          curl -fsSL --retry 5 -o "$O/$(basename "$URL")" "$URL"
+          echo "$HASH  $O/$(basename "$URL")" | sha256sum -c
+          cp "$SDT_FILE" "$O/"
+          cp DriverSD.exe launcher/offline/Unduh-Adrenalin.bat launcher/offline/BACA-SAYA.txt "$P/"
+          # Isinya sudah terkompresi, jadi hanya digabung (-0)
+          zip -0 -r -q DriverSD-Offline.zip "$P"
+          unzip -tq DriverSD-Offline.zip
+          unzip -l DriverSD-Offline.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rilis
+          path: |
+            DriverSD.exe
+            DriverSD-Tools.exe
+            DriverSD-Adrenalin.exe
+            DriverSD-Offline.zip
+            ${{ env.SDT_FILE }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  # Jalankan DriverSD.exe sungguhan dari hasil ekstrak DriverSD-Offline.zip dengan
+  # server unduhan diblokir. Yang dipasang Steam Deck Tools; driver tidak bisa diuji
+  # di runner karena perangkat kerasnya tidak ada.
+  uji-offline:
+    needs: kemas
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rilis
+
+      - name: Pasang Steam Deck Tools dari paket offline tanpa internet
+        run: |
+          # Nama folder berspasi: path dari launcher harus tetap benar
+          $dir = Join-Path $PWD 'flashdisk uji'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\DriverSD-Offline.zip", $dir)
+          $exe = Join-Path $dir 'DriverSD-Offline\DriverSD.exe'
+          Set-Content masuk.txt "y`r`ny`r`n`r`n" -Encoding Ascii
+          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+          $asli = [IO.File]::ReadAllText($hosts)
+          try {
+            Add-Content $hosts "`r`n127.0.0.1 steamdeck-packages.steamos.cloud`r`n127.0.0.1 github.com"
+            ipconfig /flushdns | Out-Null
+            $p = Start-Process $exe -ArgumentList '-HanyaTools', '-TanpaRestart' -RedirectStandardInput masuk.txt -RedirectStandardOutput keluar.txt -PassThru
+            $null = $p.Handle
+            if (-not $p.WaitForExit(900000)) { $p.Kill(); throw 'DriverSD.exe tidak selesai dalam 15 menit' }
+          } finally { [IO.File]::WriteAllText($hosts, $asli); ipconfig /flushdns | Out-Null }
+          if ($p.ExitCode -ne 0) { throw "kode keluar $($p.ExitCode)" }
+          $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
+          if ($log -notmatch 'Tidak ada internet: memakai paket offline saja') { throw 'mode offline tidak aktif' }
+          if ($log -match 'mengunduh') { throw 'masih mengunduh padahal offline' }
+          foreach ($a in 'FanControl', 'PowerControl', 'SteamController', 'PerformanceOverlay') {
+            if (-not (Test-Path "$env:ProgramFiles\SteamDeckTools\$a.exe")) { throw "$a.exe tidak terpasang" }
+          }
+
+      - name: Log
+        if: always()
+        run: |
+          Get-Content keluar.txt -ErrorAction SilentlyContinue
+          Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
+
+  rilis:
+    needs: [uji-adrenalin, uji-offline]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rilis
+
       - name: Unggah pre-rilis
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: v1.0.0-pre.${{ github.run_number }}
         run: |
-          sha256sum DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe "$SDT_FILE" > SHA256SUMS.txt
+          sha256sum DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip "$SDT_FILE" > SHA256SUMS.txt
           cat > catatan.md <<CATATAN
-          **Pre-rilis**: belum dites penuh di Steam Deck sungguhan. Kalau ada masalah, lampirkan \`C:\ProgramData\DriverSD\DriverSD.log\`.
+          ### 🇮🇩 Bahasa Indonesia
 
-          - **DriverSD.exe**: semua driver Windows Steam Deck **LCD** (APU, Wi-Fi, Bluetooth, kartu SD, audio) + AMD Software Adrenalin + Steam Deck Tools
-          - **DriverSD-Adrenalin.exe**: AMD Software Adrenalin 23.9.1 saja (driver APU dari Valve harus sudah terpasang)
-          - **DriverSD-Tools.exe**: Steam Deck Tools saja
-          - **${SDT_FILE}**: Steam Deck Tools ${SDT_TAG} versi custom DriverSD (dipakai otomatis oleh DriverSD.exe dan DriverSD-Tools.exe). Dimodifikasi dari karya Kamil Trzcinski (ayufan), lisensi CC BY-NC-SA 4.0, non-komersial. Daftar perubahan: steam-deck-tools/README.md di repo.
+          > **Pre-rilis**: belum dites penuh di Steam Deck sungguhan. Hanya untuk Steam Deck **LCD**, bukan OLED.
 
-          Klik dua kali, setujui UAC, tunggu sampai selesai. Butuh internet (USB-C hub Ethernet atau USB tethering) dan ruang kosong sekitar 5 GB (Adrenalin saja: 2 GB).
-          Kalau SmartScreen muncul: **More info, lalu Run anyway**. Hanya untuk Steam Deck LCD, bukan OLED.
+          | File | Isi |
+          |---|---|
+          | **DriverSD.exe** | Semua driver + Adrenalin + Steam Deck Tools (butuh internet) |
+          | **DriverSD-Offline.zip** | Semua driver + Steam Deck Tools, **tanpa internet** |
+          | **DriverSD-Tools.exe** | Steam Deck Tools saja |
+          | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin saja (driver APU dari Valve harus sudah terpasang) |
+          | ${SDT_FILE} | Dipakai otomatis oleh DriverSD |
 
+          Klik dua kali, setujui UAC, tunggu sampai selesai, lalu restart. Untuk versi offline, ekstrak dulu semua isi ZIP. Siapkan ruang kosong sekitar 5 GB.
+          Kalau SmartScreen muncul: **More info → Run anyway**. Kalau ada masalah, lampirkan \`C:\ProgramData\DriverSD\DriverSD.log\`.
+
+          📖 [Panduan](https://github.com/cogan17/DriverSD/blob/Utama/docs/pasang.md)
+
+          ---
+
+          ### 🇬🇧 English
+
+          > **Pre-release**: not fully tested on a real Steam Deck yet. For the Steam Deck **LCD** only, not the OLED.
+
+          | File | Contents |
+          |---|---|
+          | **DriverSD.exe** | All drivers + Adrenalin + Steam Deck Tools (needs internet) |
+          | **DriverSD-Offline.zip** | All drivers + Steam Deck Tools, **no internet needed** |
+          | **DriverSD-Tools.exe** | Steam Deck Tools only |
+          | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin only (Valve's APU driver must already be installed) |
+          | ${SDT_FILE} | Used automatically by DriverSD |
+
+          Double-click, accept UAC, wait until it finishes, then restart. For the offline version, extract the whole ZIP first. Have about 5 GB of free space.
+          If SmartScreen appears: **More info → Run anyway**. If something goes wrong, attach \`C:\ProgramData\DriverSD\DriverSD.log\`.
+
+          📖 [Guide](https://github.com/cogan17/DriverSD/blob/Utama/docs/pasang.en.md)
+
+          ---
+
+          Steam Deck Tools ${SDT_TAG}: dimodifikasi dari karya / modified from the work of Kamil Trzcinski (ayufan), CC BY-NC-SA 4.0. [Perubahan / Changes](https://github.com/cogan17/DriverSD/blob/Utama/steam-deck-tools/README.md)
           Commit: ${GITHUB_SHA}
           CATATAN
-          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe "$SDT_FILE" SHA256SUMS.txt \
+          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip "$SDT_FILE" SHA256SUMS.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "DriverSD $TAG" --notes-file catatan.md

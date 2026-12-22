@@ -7,3 +7,4 @@
 *.zip.0* binary
 # Sumber asli ayufan harus persis per byte
 steam-deck-tools/sumber/** -text
+launcher/offline/*.txt text eol=crlf

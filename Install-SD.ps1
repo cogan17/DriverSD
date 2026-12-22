@@ -26,6 +26,12 @@ $Kerja = Join-Path $env:ProgramData 'DriverSD'
 if ($Kerja -match ' ') { $Kerja = Join-Path $env:SystemDrive 'DriverSD' }
 $Log = Join-Path $Kerja 'DriverSD.log'
 
+# Folder "offline" di sebelah EXE (path-nya dari launcher) atau di sebelah script ini.
+# Paket di dalamnya dipakai lebih dulu, jadi pemasangan bisa tanpa internet.
+$Asal = $env:DRIVERSD_DIR
+if (-not $Asal) { $Asal = $PSScriptRoot }
+$Offline = [IO.Path]::Combine($Asal, 'offline')
+
 # Urutan mengikuti saran Valve: APU dulu (diperlukan juga untuk audio).
 # File driver tetap asli dari Valve (bertanda tangan digital, tidak diubah).
 # Yang dibuat custom adalah cara memasangnya, untuk menutup celah di installer
@@ -36,12 +42,12 @@ $Log = Join-Path $Kerja 'DriverSD.log'
 #   rtkbt : prosedur script.ps1 Realtek, ditulis ulang dengan pengecekan error.
 #   inf   : pnputil /add-driver /install.
 $Driver = @(
-    @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe'; Versi = '31.0.21020.1014' }
-    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf') }
-    @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf' }
-    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', '*.msi'); Cek = 'sd' }
-    @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf';   File = 'cs35l41.inf' }
-    @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf';   File = 'NAU88L21.inf' }
+    @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe'; Versi = '31.0.21020.1014'; Hash = '530f82da29e7cf48437b993c0642a4eb66a5ead47635d8226846d9935947ee81' }
+    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf'); Hash = 'cc4ec7534287a323529c3ac4f173a2b23f9f7ffd161774e2d7d36ab67fa76580' }
+    @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf'; Hash = '8dd2b65d8bc9c34289ff3835486643a63207a38106fc1bb0a5ff008663aed7ef' }
+    @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', '*.msi'); Cek = 'sd'; Hash = '142687b729f9a83d21a877c89e3f53a479015402401c03a713d4be7fec93ec2e' }
+    @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf';   File = 'cs35l41.inf'; Hash = 'd3b9b0fdbf098a3f9a39fde05cda8a0cc6189c24fe1048fbfd12a2a54a4b9637' }
+    @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf';   File = 'NAU88L21.inf'; Hash = 'f042cb68ff58cfcbf5c303edc418fe26aba63c96961ab56372bb21dfc80f6109' }
 )
 
 # Kode keluar yang berarti berhasil: 0 = sukses, 3010/1641 = sukses, perlu restart.
@@ -50,6 +56,29 @@ $KodeSukses = @(0, 1641, 3010)
 function Tulis([string]$teks, [string]$warna = 'Gray') {
     Write-Host $teks -ForegroundColor $warna
     try { Add-Content -LiteralPath $Log -Value ('[{0:HH:mm:ss}] {1}' -f (Get-Date), $teks) } catch { }
+}
+
+# Salin paket dari folder offline ke folder kerja. $false kalau tidak ada atau rusak;
+# SHA256 wajib cocok, karena isi folder itu dijalankan sebagai Administrator.
+function AmbilOffline([string]$nama, [string]$tujuan, [string]$sha256) {
+    $f = [IO.Path]::Combine($Offline, $nama)
+    if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { return $false }
+    Tulis '   menyalin paket offline...'
+    try {
+        Copy-Item -LiteralPath $f -Destination $tujuan -Force
+        if ((Get-FileHash -LiteralPath $tujuan -Algorithm SHA256).Hash -eq $sha256) {
+            Tulis '   checksum SHA256 cocok'
+            return $true
+        }
+        Tulis "   paket offline $nama rusak atau beda versi; mencoba mengunduh" 'DarkYellow'
+    } catch { Tulis "   paket offline tidak bisa disalin: $($_.Exception.Message)" 'DarkYellow' }
+    Remove-Item -LiteralPath $tujuan -Force -ErrorAction SilentlyContinue
+    return $false
+}
+
+function AdaInternet {
+    try { $null = Invoke-WebRequest -Uri "$Base/cs35l41-V1.2.1.0.zip" -Method Head -UseBasicParsing -TimeoutSec 15; return $true }
+    catch { return $false }
 }
 
 function UkuranServer([string]$url) {
@@ -162,8 +191,10 @@ function Pasang($d, [int]$nomor) {
     $zip    = Join-Path $Kerja $nama
     $folder = Join-Path $Kerja "x$nomor"
 
-    Tulis '   mengunduh...'
-    Unduh "$Base/$($d.Zip)" $zip
+    if (-not (AmbilOffline $nama $zip $d.Hash)) {
+        Tulis '   mengunduh...'
+        Unduh "$Base/$($d.Zip)" $zip
+    }
 
     Tulis '   mengekstrak...'
     Ekstrak $zip $folder
@@ -389,14 +420,16 @@ function PasangTools {
         $url = "https://github.com/cogan17/DriverSD/releases/download/$SdtTag/$SdtFile"
         $exe = Join-Path $Kerja $SdtFile
         Tulis "   versi custom DriverSD ($SdtFile)"
-        Tulis '   mengunduh...'
-        Unduh $url $exe
-        $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-        if ($hash -ne $SdtHash.ToUpperInvariant()) {
-            Remove-Item -LiteralPath $exe -Force
-            throw "Checksum installer tidak cocok (didapat $hash). File dihapus; coba lagi."
+        if (-not (AmbilOffline $SdtFile $exe $SdtHash)) {
+            Tulis '   mengunduh...'
+            Unduh $url $exe
+            $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+            if ($hash -ne $SdtHash) {
+                Remove-Item -LiteralPath $exe -Force
+                throw "Checksum installer tidak cocok (didapat $hash). File dihapus; coba lagi."
+            }
+            Tulis '   checksum SHA256 cocok'
         }
-        Tulis '   checksum SHA256 cocok'
         Tulis '   memasang (senyap, termasuk .NET 6, VC++ dan ViGEmBus)...'
         # Installer menyalakan keempat aplikasi di akhir; aplikasi itu terus
         # berjalan, jadi proses turunannya tidak ditunggu (batas 0 menit).
@@ -436,6 +469,7 @@ function PasangTools {
 # 23.9.1, versi yang sepasang dengan driver LCD Valve (keduanya cabang 23.10).
 # Driver Valve tidak disentuh. Jangan naikkan versi tanpa mengecek pasangannya.
 $AdrUrl    = 'https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-23.9.1-win10-win11-sep6.exe'
+$AdrNama   = Split-Path $AdrUrl -Leaf
 $AdrUkuran = [int64]655800264
 $AdrHash   = '40be093fef295b1f8c74d7155c53b7ac5a7898a23ca98fc91b30742db39e48dc'
 $AdrProduk = '{B6B275B8-B10E-45B7-ACD1-203BAEEF7364}'
@@ -537,10 +571,16 @@ function PasangAdrenalin {
         $dirMsi = Join-Path $Kerja 'cnext'
         foreach ($f in $dirZip, $dirCcc, $dirMsi) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force } }
 
-        Tulis '   mengunduh paket resmi AMD 23.9.1 (656 MB)...'
-        UnduhPasti $AdrUrl $paket $AdrUkuran $AdrHash 'https://www.amd.com/'
-        Tulis '   mengunduh 7-Zip (alat ekstrak)...'
-        UnduhPasti $ZipUrl $zipMsi $ZipUkuran $ZipHash
+        Tulis '   paket resmi AMD 23.9.1 (656 MB)'
+        if (-not (AmbilOffline $AdrNama $paket $AdrHash)) {
+            Tulis '   mengunduh...'
+            UnduhPasti $AdrUrl $paket $AdrUkuran $AdrHash 'https://www.amd.com/'
+        }
+        Tulis '   7-Zip (alat ekstrak)'
+        if (-not (AmbilOffline (Split-Path $ZipUrl -Leaf) $zipMsi $ZipHash)) {
+            Tulis '   mengunduh...'
+            UnduhPasti $ZipUrl $zipMsi $ZipUkuran $ZipHash
+        }
 
         Tulis '   mengekstrak aplikasi Adrenalin...'
         $msiexec = "$env:SystemRoot\System32\msiexec.exe"
@@ -662,6 +702,24 @@ $pakaiAdrenalin = -not $TanpaAdrenalin -and -not $HanyaTools
 if ($HanyaTools -or $HanyaAdrenalin) { $Driver = @() }
 
 Tulis "Folder kerja: $Kerja"
+$internet   = AdaInternet
+$adaOffline = Test-Path -LiteralPath $Offline -PathType Container
+if ($adaOffline) { Tulis "Paket offline: $Offline" 'Green' }
+if (-not $internet) {
+    if ($adaOffline) {
+        Tulis 'Tidak ada internet: memakai paket offline saja.' 'Yellow'
+        # Paket AMD tidak ikut di DriverSD-Offline.zip; tanpa file itu, lewati saja.
+        if ($pakaiAdrenalin -and -not $HanyaAdrenalin -and -not (CariAdrenalin).Ada -and
+            -not (Test-Path -LiteralPath ([IO.Path]::Combine($Offline, $AdrNama)))) {
+            Tulis 'AMD Adrenalin dilewati karena paketnya tidak ada. Pasang nanti dengan DriverSD-Adrenalin.exe.' 'Yellow'
+            $pakaiAdrenalin = $false
+        }
+    } else {
+        Tulis 'Tidak ada internet, dan folder "offline" tidak ada di sebelah program ini.' 'Red'
+        Tulis 'Sambungkan internet, atau pakai DriverSD-Offline.zip (ekstrak dulu semua isinya).' 'Yellow'
+        if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
+    }
+}
 if ($Driver.Count -gt 0 -or $pakaiAdrenalin) {
     # Driver: ~700 MB unduhan + hasil ekstrak + ruang installer. Adrenalin: ~660 MB
     # unduhan + ekstrak ~450 MB + ~400 MB terpasang.
@@ -676,7 +734,8 @@ if ($Driver.Count -gt 0 -or $pakaiAdrenalin) {
             if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
         }
     } catch { }
-    Tulis "Unduhan sekitar $unduhan MB. Jangan tutup jendela ini sampai selesai." 'Yellow'
+    if ($adaOffline) { Tulis 'Jangan tutup jendela ini sampai selesai.' 'Yellow' }
+    else { Tulis "Unduhan sekitar $unduhan MB. Jangan tutup jendela ini sampai selesai." 'Yellow' }
 }
 if ($Driver.Count -gt 0) {
     Tulis 'Semua driver dipasang senyap. Layar bisa berkedip/hitam sebentar saat driver APU dipasang.' 'Yellow'

@@ -1,0 +1,20 @@
+DriverSD OFFLINE - Steam Deck LCD
+
+[Bahasa Indonesia]
+1. Ekstrak SEMUA isi ZIP ini ke flashdisk atau kartu SD (bukan format ext4).
+2. Opsional, butuh internet: jalankan Unduh-Adrenalin.bat di PC lain kalau
+   ingin AMD Adrenalin ikut terpasang. Tanpa itu, Adrenalin dilewati.
+3. Di Steam Deck, buka folder ini lalu klik dua kali DriverSD.exe.
+Jangan menjalankan DriverSD.exe langsung dari dalam ZIP.
+
+[English]
+1. Extract EVERYTHING in this ZIP to a USB drive or SD card (not ext4).
+2. Optional, needs internet: run Unduh-Adrenalin.bat on another PC if you want
+   AMD Adrenalin installed too. Without it, Adrenalin is skipped.
+3. On the Steam Deck, open this folder and double-click DriverSD.exe.
+Do not run DriverSD.exe from inside the ZIP.
+
+Driver: Valve (AMD, Realtek, BayHub, Cirrus Logic, Nuvoton), tidak diubah / unmodified.
+Steam Deck Tools: Kamil Trzcinski (ayufan), CC BY-NC-SA 4.0, dimodifikasi / modified.
+7-Zip: Igor Pavlov, https://www.7-zip.org/
+https://github.com/cogan17/DriverSD
