@@ -119,6 +119,14 @@ setiap mode senyap punya cara cadangan.
   kode keluarnya 0), jadi itu bukan kegagalan.
 - 2026-12-22, dikonfirmasi pemilik di pre.10: aplikasi Adrenalin terbuka dan kartu SD
   terbaca di Windows.
+- 2026-12-22 08.57, paket offline tanpa internet: semua langkah selesai, semua SHA256
+  cocok, kartu SD berstatus 0. APU dan Adrenalin dilewati karena sudah terpasang, jadi
+  pemasangan offline keduanya di perangkat belum teruji. Pemilik: "sudah sesuai,
+  sejauh ini tidak ada bug".
+- Log SteamController 2026-12-21 (4,3 MB) berisi 62 ribu baris
+  `SystemEvents_PowerModeChanged: StatusChange` (sampai 4 per detik). Asalnya
+  `SteamController/Controller.cs` ayufan yang mencatat setiap event daya; aksinya hanya
+  untuk Suspend/Resume, jadi hanya memperbesar log. Belum dipatch.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
