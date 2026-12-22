@@ -140,6 +140,9 @@ setiap mode senyap punya cara cadangan.
 - Dua "Android ... Interface" kode 10 di perangkat pemilik ber-ID
   `ROOT\ANDROIDUSBDEVICECLASS\000x`: perangkat palsu buatan installer ADB lama, tanpa
   perangkat keras. Driver tidak bisa memperbaikinya; `BuangAdbPalsu` menghapusnya.
+  Dikonfirmasi pemilik 2026-12-22: sudah hilang (belum jelas lewat pre.20 atau perintah
+  `pnputil /remove-device` manual). Entri Android lain hanya terlihat dengan "Show hidden
+  devices": itu HP yang sedang tidak tersambung, bukan masalah.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
