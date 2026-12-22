@@ -3,3 +3,7 @@
 *.ps1 text eol=crlf
 *.exe binary
 *.patch -text
+*.zip binary
+*.zip.0* binary
+# Sumber asli ayufan harus persis per byte
+steam-deck-tools/sumber/** -text
