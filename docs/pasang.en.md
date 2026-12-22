@@ -14,7 +14,7 @@
 
 ## Steps
 
-1. Download **`DriverSD.exe`** from [Releases](https://github.com/cogan17/DriverSD/releases).
+1. Download **`DriverSD.exe`** from the [download page](unduh.en.md).
 2. Double-click it and accept the Administrator prompt (UAC).
 3. Wait until it finishes, then choose to restart.
 
@@ -33,7 +33,7 @@ DriverSD's own messages are in Indonesian.
 ## Without internet
 
 1. On a PC or phone with internet, download **`DriverSD-Offline.zip`** (about
-   840 MB) from [Releases](https://github.com/cogan17/DriverSD/releases).
+   840 MB) from the [download page](unduh.en.md).
 2. Extract **everything** to a USB drive or SD card. Do not use a card formatted
    by SteamOS (ext4), because Windows cannot read it.
 3. Optional: if you want AMD Adrenalin installed too, run `Unduh-Adrenalin.bat` on

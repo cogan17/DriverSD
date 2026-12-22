@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cogan17/DriverSD/releases"><b>⬇️ Download</b></a>
+  <a href="docs/unduh.en.md"><b>⬇️ Download</b></a>
   &nbsp;·&nbsp;
   <a href="docs/pasang.en.md"><b>📖 Guide</b></a>
   &nbsp;·&nbsp;
@@ -24,17 +24,6 @@
 > For the Steam Deck **LCD** only, not the OLED. Steam Deck Tools can trigger anti-cheat in online games, [read this first](docs/steam-deck-tools.en.md#important-for-online-games).
 
 ---
-
-### ⬇️ Pick a file
-
-|   |   |
-|---|---|
-| **`DriverSD.exe`** | All drivers + Adrenalin + Steam Deck Tools |
-| **`DriverSD-Offline.zip`** | All drivers + Steam Deck Tools, no internet needed |
-| **`DriverSD-Tools.exe`** | Steam Deck Tools only |
-| **`DriverSD-Adrenalin.exe`** | AMD Software Adrenalin only |
-
-Double-click, accept UAC, wait until it finishes, then restart.
 
 ### 📖 User Guide
 

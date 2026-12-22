@@ -352,3 +352,30 @@ jobs:
           gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip "$SDT_FILE" SHA256SUMS.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "DriverSD $TAG" --notes-file catatan.md
+
+      # releases/latest tidak berlaku untuk pre-rilis, jadi tautan unduh langsung di
+      # docs/unduh*.md diarahkan ke rilis yang baru saja dibuat.
+      - uses: actions/checkout@v4
+        with:
+          ref: Utama
+          path: repo
+          sparse-checkout: docs
+
+      - name: Arahkan halaman unduh ke rilis ini
+        working-directory: repo
+        env:
+          TAG: v1.0.0-pre.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          git config user.name cogan17
+          git config user.email 79615344+cogan17@users.noreply.github.com
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth 1 origin Utama
+            git reset -q --hard origin/Utama
+            sed -i -E "s/v1\.0\.0-pre\.[0-9]+/$TAG/g" docs/unduh.md docs/unduh.en.md
+            if git diff --quiet; then echo 'sudah benar'; exit 0; fi
+            git commit -q -m "Halaman unduh: $TAG" docs/unduh.md docs/unduh.en.md
+            if git push -q origin HEAD:Utama; then exit 0; fi
+            sleep 5
+          done
+          exit 1

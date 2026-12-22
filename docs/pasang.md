@@ -14,7 +14,7 @@
 
 ## Langkah
 
-1. Unduh **`DriverSD.exe`** dari [Releases](https://github.com/cogan17/DriverSD/releases).
+1. Unduh **`DriverSD.exe`** dari [halaman unduh](unduh.md).
 2. Klik dua kali dan setujui permintaan Administrator (UAC).
 3. Tunggu sampai selesai, lalu pilih restart.
 
@@ -30,7 +30,7 @@ Kalau EXE diblokir antivirus, pakai `Install-SD.bat`, `Install-SDTools.bat` atau
 ## Tanpa internet
 
 1. Di PC atau HP yang punya internet, unduh **`DriverSD-Offline.zip`** (sekitar
-   840 MB) dari [Releases](https://github.com/cogan17/DriverSD/releases).
+   840 MB) dari [halaman unduh](unduh.md).
 2. Ekstrak **semua isinya** ke flashdisk atau kartu SD. Jangan pakai kartu
    berformat SteamOS (ext4), karena Windows tidak bisa membacanya.
 3. Opsional: kalau ingin AMD Adrenalin ikut terpasang, jalankan

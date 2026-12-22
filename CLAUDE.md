@@ -63,6 +63,9 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 - Mode offline: folder `offline` di sebelah EXE/script dipakai lebih dulu, SHA256
   wajib cocok. Launcher memberi path-nya lewat `DRIVERSD_DIR`. Paket Adrenalin tidak
   ikut di ZIP; pengguna mengunduhnya dengan `launcher/offline/Unduh-Adrenalin.bat`.
+- Tautan unduh di halaman depan menuju `docs/unduh.md` (pilihan online/offline, klik
+  langsung mengunduh). Nomor versinya diganti otomatis oleh workflow setelah rilis,
+  jadi selalu `git fetch` dan gabungkan `origin/Utama` sebelum push.
 - Catatan rilis dua bahasa (Indonesia dan Inggris) di workflow.
 
 ## Sumber

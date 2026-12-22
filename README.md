@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cogan17/DriverSD/releases"><b>⬇️ Unduh</b></a>
+  <a href="docs/unduh.md"><b>⬇️ Unduh</b></a>
   &nbsp;·&nbsp;
   <a href="docs/pasang.md"><b>📖 Panduan</b></a>
   &nbsp;·&nbsp;
@@ -24,17 +24,6 @@
 > Hanya untuk Steam Deck **LCD**, bukan OLED. Steam Deck Tools bisa memicu anti-cheat di game online, [baca dulu](docs/steam-deck-tools.md#penting-untuk-game-online).
 
 ---
-
-### ⬇️ Pilih file
-
-|   |   |
-|---|---|
-| **`DriverSD.exe`** | Semua driver + Adrenalin + Steam Deck Tools |
-| **`DriverSD-Offline.zip`** | Semua driver + Steam Deck Tools, tanpa internet |
-| **`DriverSD-Tools.exe`** | Steam Deck Tools saja |
-| **`DriverSD-Adrenalin.exe`** | AMD Software Adrenalin saja |
-
-Klik dua kali, setujui UAC, tunggu selesai, lalu restart.
 
 ### 📖 Panduan
 
