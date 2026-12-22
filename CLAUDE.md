@@ -70,6 +70,8 @@ pemilik repo memakai LCD). Default branch: `Utama`.
   `sumber/`, `patches/`, workflow, dan bulan), jadi hanya dibangun ulang kalau salah
   satunya berubah. ccache tidak dipakai: kompilasi C-nya hanya 2 detik, sisanya C#.
 - Untuk menguji workflow tanpa merilis: jalankan manual dengan `rilis` dimatikan.
+- Jangan push perubahan `pre-rilis.yml` selagi workflow berjalan: pre.14 gagal terbit
+  (403) sesudah itu, sedangkan pre.17 dari commit terbaru berhasil.
 - Catatan rilis dua bahasa (Indonesia dan Inggris) di workflow.
 
 ## Sumber
