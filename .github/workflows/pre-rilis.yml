@@ -12,6 +12,11 @@ on:
       - steam-deck-tools/**
       - .github/workflows/pre-rilis.yml
   workflow_dispatch:
+    inputs:
+      rilis:
+        description: Terbitkan pre-rilis (matikan untuk build dan uji saja)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -46,6 +51,21 @@ jobs:
             /*
             !/driver/
 
+      # Installer hasil build disimpan di cache. Selama sumber, patch, dan workflow ini
+      # tidak berubah, langkah build di bawah dilewati. Bulan ikut di kunci supaya .NET
+      # dan VC++ yang dibundel diperbarui paling lama sebulan sekali. Cache hanya
+      # tersimpan kalau seluruh job (termasuk tes) berhasil.
+      - name: Bulan untuk kunci cache
+        id: bulan
+        run: "\"bulan=$((Get-Date).ToUniversalTime().ToString('yyyy-MM'))\" >> $env:GITHUB_OUTPUT"
+
+      - name: Cache installer Steam Deck Tools
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.SDT_FILE }}
+          key: sdt-${{ steps.bulan.outputs.bulan }}-${{ hashFiles('steam-deck-tools/sumber/**', 'steam-deck-tools/patches/*.patch', '.github/workflows/pre-rilis.yml') }}
+
       - name: Salin sumber asli Steam Deck Tools (harus persis seperti milik ayufan)
         run: |
           $tree = git rev-parse HEAD:steam-deck-tools/sumber
@@ -56,6 +76,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'git init gagal' }
 
       - name: Terapkan patch DriverSD
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           Get-ChildItem steam-deck-tools/patches/*.patch | Sort-Object Name | ForEach-Object {
             git -C sdt apply --whitespace=nowarn $_.FullName
@@ -64,10 +85,12 @@ jobs:
           }
 
       - uses: actions/setup-dotnet@v4
+        if: steps.cache.outputs.cache-hit != 'true'
         with:
           dotnet-version: '6.0.x'
 
       - name: Build dan tes
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: sdt
         run: |
           dotnet restore
@@ -81,6 +104,7 @@ jobs:
           }
 
       - name: Unduh dependensi resmi dan cek tanda tangan
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: sdt/scripts
         run: |
           New-Item -ItemType Directory -Force Redist | Out-Null
@@ -99,6 +123,7 @@ jobs:
           }
 
       - name: Buat installer (NSIS)
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: sdt/scripts
         run: |
           choco install nsis -y --no-progress
@@ -294,6 +319,7 @@ jobs:
 
   rilis:
     needs: [uji-adrenalin, uji-offline]
+    if: github.event_name != 'workflow_dispatch' || inputs.rilis
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

@@ -66,6 +66,10 @@ pemilik repo memakai LCD). Default branch: `Utama`.
 - Tautan unduh di halaman depan menuju `docs/unduh.md` (pilihan online/offline, klik
   langsung mengunduh). Nomor versinya diganti otomatis oleh workflow setelah rilis,
   jadi selalu `git fetch` dan gabungkan `origin/Utama` sebelum push.
+- Cache build: installer Steam Deck Tools disimpan di cache GitHub Actions (kunci: isi
+  `sumber/`, `patches/`, workflow, dan bulan), jadi hanya dibangun ulang kalau salah
+  satunya berubah. ccache tidak dipakai: kompilasi C-nya hanya 2 detik, sisanya C#.
+- Untuk menguji workflow tanpa merilis: jalankan manual dengan `rilis` dimatikan.
 - Catatan rilis dua bahasa (Indonesia dan Inggris) di workflow.
 
 ## Sumber
