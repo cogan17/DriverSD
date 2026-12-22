@@ -143,6 +143,8 @@ setiap mode senyap punya cara cadangan.
   Dikonfirmasi pemilik 2026-12-22: sudah hilang (belum jelas lewat pre.20 atau perintah
   `pnputil /remove-device` manual). Entri Android lain hanya terlihat dengan "Show hidden
   devices": itu HP yang sedang tidak tersambung, bukan masalah.
+- 2026-12-22: `adb devices` mendeteksi Xiaomi 14T Pro pemilik. HP itu memakai WinUSB
+  bawaan Windows, jadi muncul di "Universal Serial Bus devices", bukan "Android Phone".
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
@@ -183,8 +185,8 @@ setiap mode senyap punya cara cadangan.
   proses turunannya (batas 0 menit) agar tidak menggantung.
 - Bug kipas 0 RPM saat sensor tidak valid: diperbaiki di patch 0001.
 - Dilaporkan pemilik 2026-12-22: Charge Limit tertahan di 70% (patch 0003) dan pointer
-  selalu turun di profil Desktop (patch 0004). Belum dikonfirmasi di perangkat.
-  Nomor board perangkat pemilik juga belum diketahui; kalau Charge Limit
-  menampilkan `?`, nomornya ada di log PowerControl.
-- Kalau pointer masih turun: cek dulu dengan Steam ditutup total (konfigurasi
+  selalu turun di profil Desktop (patch 0004). **Keduanya dikonfirmasi beres di perangkat
+  oleh pemilik pada 2026-12-22.** Kalau Charge Limit suatu saat menampilkan `?`, nomor
+  board ada di log PowerControl.
+- Kalau pointer turun lagi: cek dulu dengan Steam ditutup total (konfigurasi
   Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.
