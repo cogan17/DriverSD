@@ -32,6 +32,8 @@ pertama di setiap sesi, atur dan cek dengan `git log -1 --format='%an %ae %cn %c
   dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`, `DriverSD-Adrenalin.exe`,
   `DriverSD-Offline.zip`, `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
   `v1.0.0-pre.<nomor run>`.
+- Versi (tag rilis) tampil di Properties EXE, judul jendela, layar, dan log. Semuanya
+  berasal dari `$SdtTag`; `launcher/build.sh` menolak tag yang formatnya tidak dikenal.
 - EXE tidak di-commit ke repo (ada di `.gitignore`), hanya diunggah ke rilis.
 
 ## Proyek

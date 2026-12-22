@@ -41,6 +41,16 @@ Kalau EXE diblokir antivirus, pakai `Install-SD.bat`, `Install-SDTools.bat` atau
 Folder `offline` harus tetap di sebelah `DriverSD.exe`. Tanpa paket AMD,
 Adrenalin dilewati dan bisa dipasang nanti dengan `DriverSD-Adrenalin.exe`.
 
+## Cek versi
+
+- **Sebelum dijalankan:** klik kanan EXE → **Properties → Details → Product version**,
+  misalnya `v1.0.0-pre.18`. Untuk paket offline, lihat `DriverSD.exe` di dalamnya.
+- **Saat dijalankan:** versinya ada di judul jendela dan di bagian atas layar.
+- **Sesudahnya:** baris `DriverSD:` di `C:\ProgramData\DriverSD\DriverSD.log`.
+
+Versi terbaru selalu tertulis di [halaman unduh](unduh.md). Rilis sebelum pre.18
+menampilkan `1.0.0.0` di Properties.
+
 ## Opsi lanjutan
 
 Dari Command Prompt (EXE dan BAT menerima opsi yang sama):

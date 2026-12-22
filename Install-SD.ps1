@@ -415,6 +415,10 @@ $SdtTag  = '__DRIVERSD_TAG__'
 $SdtFile = '__SDT_FILE__'
 $SdtHash = '__SDT_SHA256__'
 
+# Versi DriverSD = tag rilisnya. Ditampilkan di judul jendela, layar, dan log.
+$Versi = $SdtTag
+if ($Versi -like '__*') { $Versi = 'build lokal' }
+
 function PasangTools {
     if ($SdtTag -notlike '__*' -and $SdtFile -notlike '__*' -and $SdtHash -match '^[0-9a-fA-F]{64}$') {
         $url = "https://github.com/cogan17/DriverSD/releases/download/$SdtTag/$SdtFile"
@@ -654,13 +658,14 @@ function Tanya([string]$pesan, [bool]$bawaan) {
 
 # ---------------------------------------------------------------- mulai
 $script:PerluRestart = $false
-try { $Host.UI.RawUI.WindowTitle = 'DriverSD' } catch { }
+try { $Host.UI.RawUI.WindowTitle = "DriverSD $Versi" } catch { }
 try { Clear-Host } catch { }
 
 Write-Host '=============================================' -ForegroundColor Cyan
 if ($HanyaTools)         { Write-Host '   DriverSD - Steam Deck Tools'       -ForegroundColor Cyan }
 elseif ($HanyaAdrenalin) { Write-Host '   DriverSD - AMD Software Adrenalin' -ForegroundColor Cyan }
 else                     { Write-Host '   DriverSD - Driver Windows Steam Deck LCD' -ForegroundColor Cyan }
+Write-Host "   Versi: $Versi" -ForegroundColor Cyan
 Write-Host '=============================================' -ForegroundColor Cyan
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -679,6 +684,7 @@ if (($HanyaTools -and ($TanpaTools -or $HanyaAdrenalin)) -or ($HanyaAdrenalin -a
 
 New-Item -ItemType Directory -Path $Kerja -Force | Out-Null
 Tulis ('--- mulai {0:yyyy-MM-dd HH:mm:ss} ---' -f (Get-Date))
+Tulis "DriverSD: $Versi"
 
 # Cek perangkat: Steam Deck LCD = model "Jupiter", BIOS F7A...; OLED = "Galileo", F7G...
 $model = ''; $bios = ''

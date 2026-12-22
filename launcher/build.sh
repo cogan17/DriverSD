@@ -24,12 +24,24 @@ with open(sys.argv[2], 'w') as f:
     f.write('};\n#define SCRIPT_PS1_LEN %d\n' % len(data))
 PY
 
+# Versi untuk Properties dan judul jendela: tag rilis yang diisi workflow ke $SdtTag.
+# Di build lokal $SdtTag masih berupa penanda.
+VERSI=$(sed -n "s/^\$SdtTag *= *'\([^']*\)'.*/\1/p" "$ROOT/Install-SD.ps1" | tr -d '\r')
+if [[ $VERSI =~ ^v1\.0\.0-pre\.([0-9]{1,5})$ ]]; then
+    NOMOR=${BASH_REMATCH[1]}
+elif [[ $VERSI == __*__ ]]; then
+    VERSI="build lokal"; NOMOR=0
+else
+    echo "versi di \$SdtTag tidak dikenali: '$VERSI'" >&2; exit 1
+fi
+
 bangun() { # nama-exe deskripsi [flag tambahan]
     local exe=$1 desk=$2; shift 2
     x86_64-w64-mingw32-windres -I. -DNAMA_EXE="\\\"$exe\\\"" -DDESKRIPSI="\\\"$desk\\\"" \
+        -DNOMOR="$NOMOR" -DNOMOR_TEKS="\\\"$NOMOR\\\"" -DVERSI="\\\"$VERSI\\\"" \
         DriverSD.rc -O coff -o "$OUT/res.o"
     x86_64-w64-mingw32-gcc -std=c11 -O2 -s -Wall -Wextra -Werror -municode -static \
-        -I"$OUT" "$@" DriverSD.c "$OUT/res.o" -o "$ROOT/$exe"
+        -DVERSI="L\"$VERSI\"" -I"$OUT" "$@" DriverSD.c "$OUT/res.o" -o "$ROOT/$exe"
     echo "dibuat: $exe ($(stat -c %s "$ROOT/$exe") byte)"
 }
 

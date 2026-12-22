@@ -14,6 +14,11 @@
 
 #define CMD_MAX 32768
 
+/* Diisi build.sh dari $SdtTag di Install-SD.ps1. */
+#ifndef VERSI
+#define VERSI L"build lokal"
+#endif
+
 static void tunggu_enter(void)
 {
     wprintf(L"\nTekan Enter untuk menutup jendela ini...");
@@ -52,7 +57,7 @@ static int tambah_arg(wchar_t *cmd, size_t cap, const wchar_t *arg)
 
 int wmain(int argc, wchar_t **argv)
 {
-    SetConsoleTitleW(L"DriverSD");
+    SetConsoleTitleW(L"DriverSD " VERSI);
 
     /* Path lengkap powershell.exe, supaya tidak bisa dibajak lewat PATH. */
     wchar_t ps[MAX_PATH];

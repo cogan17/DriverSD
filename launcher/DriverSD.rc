@@ -4,8 +4,8 @@
 CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "DriverSD.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     1,0,0,0
-PRODUCTVERSION  1,0,0,0
+FILEVERSION     1,0,0,NOMOR
+PRODUCTVERSION  1,0,0,NOMOR
 FILEOS          VOS_NT_WINDOWS32
 FILETYPE        VFT_APP
 BEGIN
@@ -14,11 +14,11 @@ BEGIN
     BLOCK "042104B0"
     BEGIN
       VALUE "FileDescription",  DESKRIPSI
-      VALUE "FileVersion",      "1.0.0.0"
+      VALUE "FileVersion",      "1.0.0." NOMOR_TEKS
       VALUE "InternalName",     NAMA_EXE
       VALUE "OriginalFilename", NAMA_EXE
       VALUE "ProductName",      "DriverSD"
-      VALUE "ProductVersion",   "1.0.0.0"
+      VALUE "ProductVersion",   VERSI
     END
   END
   BLOCK "VarFileInfo"

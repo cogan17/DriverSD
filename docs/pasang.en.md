@@ -44,6 +44,16 @@ DriverSD's own messages are in Indonesian.
 The `offline` folder must stay next to `DriverSD.exe`. Without AMD's package,
 Adrenalin is skipped and can be installed later with `DriverSD-Adrenalin.exe`.
 
+## Check the version
+
+- **Before running:** right-click the EXE → **Properties → Details → Product version**,
+  for example `v1.0.0-pre.18`. For the offline package, check the `DriverSD.exe` inside it.
+- **While running:** the version is in the window title and at the top of the screen.
+- **Afterwards:** the `DriverSD:` line in `C:\ProgramData\DriverSD\DriverSD.log`.
+
+The newest version is always shown on the [download page](unduh.en.md). Releases
+before pre.18 show `1.0.0.0` in Properties.
+
 ## Advanced options
 
 From Command Prompt (the EXE and BAT files take the same options):
