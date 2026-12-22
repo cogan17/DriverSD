@@ -21,9 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SDT_REPO: https://github.com/ayufan/steam-deck-tools
   SDT_TAG: 0.7.4
-  SDT_COMMIT: deee7fa887c2864ee3b54eba2c32b2f58b547349
+  # Tree git dari commit deee7fa887c2864ee3b54eba2c32b2f58b547349 (tag 0.7.4) milik ayufan
+  SDT_TREE: 5b77d03ab7d35fc6f9b9c235b1c2e1a3953f9d61
   SDT_FILE: SteamDeckTools-0.7.4-driversd-setup.exe
 
 jobs:
@@ -39,12 +39,21 @@ jobs:
         run: git config --global core.autocrlf false
 
       - uses: actions/checkout@v4
+        with:
+          # Paket di driver/ besar dan tidak dipakai saat build
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/driver/
 
-      - name: Ambil sumber Steam Deck Tools (commit tetap)
+      - name: Salin sumber asli Steam Deck Tools (harus persis seperti milik ayufan)
         run: |
-          git clone --branch $env:SDT_TAG --depth 1 $env:SDT_REPO sdt
-          $sha = git -C sdt rev-parse HEAD
-          if ($sha -ne $env:SDT_COMMIT) { throw "Tag $env:SDT_TAG menunjuk $sha, bukan $env:SDT_COMMIT" }
+          $tree = git rev-parse HEAD:steam-deck-tools/sumber
+          if ($tree -ne $env:SDT_TREE) { throw "steam-deck-tools/sumber berubah: $tree, bukan $env:SDT_TREE" }
+          Copy-Item steam-deck-tools/sumber sdt -Recurse -Force
+          # Repo git sendiri, supaya git apply tidak memakai repo DriverSD
+          git init -q sdt
+          if ($LASTEXITCODE -ne 0) { throw 'git init gagal' }
 
       - name: Terapkan patch DriverSD
         run: |
@@ -114,6 +123,12 @@ jobs:
         shell: powershell
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Paket di driver/ besar dan tidak dipakai saat build
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/driver/
 
       - name: Pasang Adrenalin
         run: |
@@ -148,6 +163,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Paket di driver/ besar dan tidak dipakai saat build
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/driver/
 
       - uses: actions/download-artifact@v4
         with:

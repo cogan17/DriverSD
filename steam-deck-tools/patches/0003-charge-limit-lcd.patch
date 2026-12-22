@@ -1,0 +1,83 @@
+diff --git a/CommonHelpers/Vlv0100.cs b/CommonHelpers/Vlv0100.cs
+index f39eee7..a13646f 100644
+--- a/CommonHelpers/Vlv0100.cs
++++ b/CommonHelpers/Vlv0100.cs
+@@ -43,7 +43,7 @@
+ 
+         private static readonly DeviceVersion[] deviceVersions = {
+             // Steam Deck - LCD version
+-            new DeviceVersion() { Firmware = 0xB030, BoardID = 0x6, PDCS = 0 /* 0x2B */, BatteryTempLE = false },
++            new DeviceVersion() { Firmware = 0xB030, BoardID = 0x6, PDCS = 0 /* 0x2B */, BatteryTempLE = false, MaxBatteryCharge = true },
+             new DeviceVersion() { Firmware = 0xB030, BoardID = 0xA, PDCS = 0 /* 0x2B */, BatteryTempLE = false, MaxBatteryCharge = true },
+ 
+             // Steam Deck - OLED version
+@@ -66,6 +66,10 @@
+ 
+         private InpOut? inpOut;
+ 
++        // DriverSD: a short-lived instance that never touches the fan has to leave
++        // it alone on close, otherwise it cancels the manual mode of Fan Control.
++        public bool ResetFanOnClose { get; set; } = true;
++
+         public bool IsOpen
+         {
+             get { return inpOut is not null; }
+@@ -123,7 +127,8 @@
+ 
+         public void Close()
+         {
+-            SetFanControl(false);
++            if (ResetFanOnClose)
++                SetFanControl(false);
+             using (inpOut) { }
+             inpOut = null;
+         }
+@@ -197,8 +202,9 @@
+                 return;
+             if (chargeLimit < 0 || chargeLimit > 100)
+                 return;
+-            byte[] data = BitConverter.GetBytes(chargeLimit);
+-            inpOut?.WriteMemory(MCBL, data);
++            // DriverSD: MCBL is one byte. Writing the whole int would also clear the
++            // three EC registers that follow it.
++            inpOut?.WriteMemory(MCBL, new byte[] { (byte)chargeLimit });
+         }
+ 
+         private void SetGain(ushort gain)
+diff --git a/PowerControl/Options/BatteryChargeLimit.cs b/PowerControl/Options/BatteryChargeLimit.cs
+index b949b66..2dc3839 100644
+--- a/PowerControl/Options/BatteryChargeLimit.cs
++++ b/PowerControl/Options/BatteryChargeLimit.cs
+@@ -8,22 +8,28 @@ namespace PowerControl.Options
+         {
+             Name = "Charge Limit",
+             ApplyDelay = 1000,
+-            Options = { "70%", "80%", "90%", "100%" },
++            Options = { "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" },
+             ActiveOption = "?",
+             ApplyValue = (selected) =>
+             {
+                 var value = int.Parse(selected.ToString().TrimEnd('%'));
+ 
+-                using (var vlv0100 = new Vlv0100())
++                // DriverSD: return "?" on failure. With null the menu falls back to
++                // the first option and shows a limit that was never set.
++                using (var vlv0100 = new Vlv0100() { ResetFanOnClose = false })
+                 {
+                     if (!vlv0100.Open())
+-                        return null;
++                        return "?";
+ 
+                     vlv0100.SetMaxBatteryCharge(value);
+ 
+                     var newValue = vlv0100.GetMaxBatteryCharge();
+                     if (newValue is null)
+-                        return null;
++                    {
++                        Log.TraceLine("ChargeLimit: not supported. Firmware={0:X}, BoardID={1:X}, PDCS={2:X}",
++                            vlv0100.FirmwareVersion, vlv0100.BoardID, vlv0100.PDCS);
++                        return "?";
++                    }
+                     return newValue.ToString() + "%";
+                 }
+             }

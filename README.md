@@ -92,6 +92,12 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](steam-deck-to
   kalau sensor suhu tidak terbaca dalam mode kipas manual, kipas diminta 0 RPM.
   Sekarang kendali kipas dikembalikan ke kurva bawaan Steam Deck sampai sensor
   normal lagi.
+- **Batas cas (Charge Limit) bisa diatur** di Steam Deck LCD board `0x6`. Di
+  versi asli menunya selalu kembali ke 70% tanpa memasang batas apa pun.
+  Pilihannya sekarang 50% sampai 100%.
+- **Pointer tidak mudah jalan sendiri di profil Desktop.** Zona mati stik
+  diperbesar dan bisa diatur di Settings Steam Controller
+  (`DesktopJoystickDeadzone`).
 - **Dependensi tidak lagi lewat `winget`.** .NET 6, Visual C++ dan ViGEmBus
   ikut dibundel (installer resmi bertanda tangan digital) dan dipasang senyap.
 - Perbaikan kecil installer (folder instalasi ulang, uninstall bersih), dan
@@ -145,3 +151,10 @@ script diubah.
 - Hanya untuk Steam Deck **LCD**. Script memeriksa model perangkat dan memberi
   peringatan kalau mendeteksi OLED atau perangkat lain.
 - Valve menyediakan driver ini apa adanya, tanpa dukungan resmi untuk Windows.
+
+## Paket asli di repo ini
+
+- [driver/](driver/README.md): semua paket driver Steam Deck LCD dari Valve,
+  tidak diubah.
+- [steam-deck-tools/sumber/](steam-deck-tools/README.md): kode sumber asli Steam
+  Deck Tools 0.7.4 karya ayufan.

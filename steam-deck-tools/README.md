@@ -4,7 +4,9 @@ DriverSD memasang versi **modifikasi** dari
 [Steam Deck Tools](https://github.com/ayufan/steam-deck-tools) karya
 Kamil Trzcinski (ayufan), dibangun dari tag `0.7.4`
 (commit `deee7fa887c2864ee3b54eba2c32b2f58b547349`) ditambah patch di folder
-`patches/`. Build dan installer-nya dibuat oleh `.github/workflows/pre-rilis.yml`
+`patches/`. Sumber aslinya ada di folder `sumber/` dan **tidak boleh diubah**:
+workflow menolak build kalau isinya berbeda dari commit itu. Semua perubahan
+dibuat sebagai patch. Build dan installer-nya dibuat oleh `.github/workflows/pre-rilis.yml`
 lalu diunggah ke pre-rilis DriverSD sebagai `SteamDeckTools-0.7.4-driversd-setup.exe`.
 
 ## Lisensi
@@ -46,6 +48,34 @@ lagi, kendali manual dilanjutkan.
 - Nama dan versi di "Apps & features" ditandai "(DriverSD custom)".
 
 Installer mendukung mode senyap NSIS (`/S`), yang dipakai DriverSD.
+
+### `0003-charge-limit-lcd.patch` (Power Control)
+
+- Bug: Charge Limit hanya diaktifkan untuk board LCD `0xA`. Di board LCD `0x6`
+  perintahnya diabaikan dan menu selalu kembali ke 70% (pilihan pertama),
+  walaupun batas itu tidak pernah dipasang. Board `0x6` sekarang diaktifkan,
+  sama seperti [PR #171](https://github.com/ayufan/steam-deck-tools/pull/171)
+  di proyek asli.
+- Pilihan sekarang 50% sampai 100% dengan langkah 5%.
+- Batas cas hanya 1 byte di EC, tapi versi asli menulis 4 byte sehingga tiga
+  register sesudahnya ikut ditimpa nol. Sekarang hanya 1 byte.
+- Mengatur batas cas tidak lagi mematikan mode kipas manual dari Fan Control.
+- Kalau gagal, menu menampilkan `?` (bukan 70%), dan versi firmware serta nomor
+  board dicatat ke log.
+
+Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
+
+### `0004-desktop-pointer-drift.patch` (Steam Controller)
+
+- Dalam profil Desktop, stik kanan menggerakkan pointer dan stik kiri
+  menggulir. Zona mati (deadzone) keduanya dikunci di 5000 dan tidak bisa
+  diatur, jadi stik yang titik tengahnya bergeser membuat pointer jalan sendiri.
+- Sekarang bawaannya 8000 dan bisa diatur di Settings: `DesktopJoystickDeadzone`.
+- Stik yang tidak disentuh (stik Steam Deck punya sensor sentuh) memakai zona
+  mati 16000. Tidak diabaikan penuh, karena stik pengganti bisa saja tidak
+  punya sensor itu.
+- Perhitungan zona mati memakai `long`, karena stik yang didorong penuh ke
+  sudut bisa melebihi batas `int`.
 
 ## Yang tidak berubah
 

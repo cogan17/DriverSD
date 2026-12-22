@@ -1,0 +1,104 @@
+diff --git a/SteamController/Devices/SteamAction.cs b/SteamController/Devices/SteamAction.cs
+index 5ad6f0f..187f009 100644
+--- a/SteamController/Devices/SteamAction.cs
++++ b/SteamController/Devices/SteamAction.cs
+@@ -303,9 +303,10 @@ namespace SteamController.Devices
+             if (deadzone == 0)
+                 return true;
+ 
+-            int sum = Value * Value;
++            // DriverSD: long, as the sum of two full deflections does not fit in int
++            long sum = (long)Value * Value;
+             foreach (SteamAxis otherAxis in this.DeadzoneAxis)
+-                sum += otherAxis.Value * otherAxis.Value;
++                sum += (long)otherAxis.Value * otherAxis.Value;
+             return Math.Sqrt(sum) > deadzone;
+         }
+ 
+diff --git a/SteamController/Profiles/Default/GuideShortcutsProfile.cs b/SteamController/Profiles/Default/GuideShortcutsProfile.cs
+index 6a88c41..087323d 100644
+--- a/SteamController/Profiles/Default/GuideShortcutsProfile.cs
++++ b/SteamController/Profiles/Default/GuideShortcutsProfile.cs
+@@ -144,18 +144,20 @@ namespace SteamController.Profiles.Default
+ 
+         protected void EmulateMouseOnRStick(Context c)
+         {
++            var deadzone = Settings.Default.GetDesktopJoystickDeadzone(c.Steam.BtnRStickTouch.Value);
++
+             if (c.Steam.RightThumbX || c.Steam.RightThumbY)
+             {
+                 c.Mouse.MoveBy(
+                     c.Steam.RightThumbX.GetDeltaValue(
+                         Context.JoystickToMouseSensitivity,
+                         Devices.DeltaValueMode.AbsoluteTime,
+-                        Settings.Default.DesktopJoystickDeadzone
++                        deadzone
+                     ),
+                     -c.Steam.RightThumbY.GetDeltaValue(
+                         Context.JoystickToMouseSensitivity,
+                         Devices.DeltaValueMode.AbsoluteTime,
+-                        Settings.Default.DesktopJoystickDeadzone
++                        deadzone
+                     )
+                 );
+             }
+diff --git a/SteamController/Profiles/Predefined/DesktopProfile.cs b/SteamController/Profiles/Predefined/DesktopProfile.cs
+index 1959400..27049e0 100644
+--- a/SteamController/Profiles/Predefined/DesktopProfile.cs
++++ b/SteamController/Profiles/Predefined/DesktopProfile.cs
+@@ -66,13 +66,15 @@ namespace SteamController.Profiles.Predefined
+ 
+         private void EmulateScrollOnLStick(Context c)
+         {
++            var deadzone = Settings.Default.GetDesktopJoystickDeadzone(c.Steam.BtnLStickTouch.Value);
++
+             if (c.Steam.LeftThumbX)
+             {
+                 c.Mouse.HorizontalScroll(
+                     c.Steam.LeftThumbX.GetDeltaValue(
+                         Context.ThumbToWhellSensitivity,
+                         Devices.DeltaValueMode.AbsoluteTime,
+-                        Settings.Default.DesktopJoystickDeadzone
++                        deadzone
+                     )
+                 );
+             }
+@@ -82,7 +84,7 @@ namespace SteamController.Profiles.Predefined
+                     c.Steam.LeftThumbY.GetDeltaValue(
+                         Context.ThumbToWhellSensitivity * (double)Settings.Default.ScrollDirection,
+                         Devices.DeltaValueMode.AbsoluteTime,
+-                        Settings.Default.DesktopJoystickDeadzone
++                        deadzone
+                     )
+                 );
+             }
+diff --git a/SteamController/Settings.cs b/SteamController/Settings.cs
+index 8d6deef..3aa6427 100644
+--- a/SteamController/Settings.cs
++++ b/SteamController/Settings.cs
+@@ -102,10 +102,23 @@ namespace SteamController
+             set { Set("KeyboardStyle", value); }
+         }
+ 
+-        [Browsable(false)]
++        // DriverSD: configurable (was fixed at 5000), since a worn stick can rest above it
++        [Browsable(true)]
++        [Description("Deadzone for sticks moving the mouse or scrolling. Enter a number between 0 and 32767. Increase it if the pointer moves by itself.")]
+         public short DesktopJoystickDeadzone
+         {
+-            get { return 5000; }
++            get { return Math.Max((short)0, Get<short>("DesktopJoystickDeadzone", 8000)); }
++            set { Set("DesktopJoystickDeadzone", value); }
++        }
++
++        // Deadzone of a stick that is not touched (the sticks have a touch sensor).
++        // It is not ignored completely, as replacement sticks might lack the sensor.
++        private const short UntouchedJoystickDeadzone = 16000;
++
++        internal short GetDesktopJoystickDeadzone(bool touched)
++        {
++            var deadzone = DesktopJoystickDeadzone;
++            return touched ? deadzone : Math.Max(deadzone, UntouchedJoystickDeadzone);
+         }
+ 
+         [Browsable(true)]

@@ -46,6 +46,11 @@ pemilik repo memakai LCD). Default branch: `Utama`.
   `Install-SD.ps1` ke dalam `DriverSD.exe`, `DriverSD-Tools.exe` (`-HanyaTools`)
   dan `DriverSD-Adrenalin.exe` (`-HanyaAdrenalin`). **Build ulang EXE setiap kali `Install-SD.ps1` diubah.**
 - `Install-SD.bat`, `Install-SDTools.bat`, `Install-SDAdrenalin.bat`: alternatif EXE dengan perilaku sama.
+- `driver/valve-lcd/`: paket asli driver LCD dari Valve (pondasi, permintaan
+  pemilik). Tidak boleh diubah. Paket APU dipecah per 90 MB (batas GitHub 100 MB);
+  `driver/Gabung-APU.ps1` menggabungkannya. Installer tetap mengunduh dari Valve.
+- `steam-deck-tools/sumber/`: sumber asli ayufan, harus persis (workflow mengecek
+  hash tree-nya). Perubahan hanya lewat `patches/`.
 - `steam-deck-tools/`: patch untuk build custom Steam Deck Tools (ayufan, tag
   `0.7.4`, commit `deee7fa`, lisensi CC BY-NC-SA 4.0, non-komersial). Workflow
   membangunnya di Windows, membuat installer NSIS dengan dependensi dibundel,
@@ -133,3 +138,9 @@ setiap mode senyap punya cara cadangan.
 - Installer NSIS menyalakan keempat aplikasi di akhir; DriverSD tidak menunggu
   proses turunannya (batas 0 menit) agar tidak menggantung.
 - Bug kipas 0 RPM saat sensor tidak valid: diperbaiki di patch 0001.
+- Dilaporkan pemilik 2026-12-22: Charge Limit tertahan di 70% (patch 0003) dan pointer
+  selalu turun di profil Desktop (patch 0004). Belum dikonfirmasi di perangkat.
+  Nomor board perangkat pemilik juga belum diketahui; kalau Charge Limit
+  menampilkan `?`, nomornya ada di log PowerControl.
+- Kalau pointer masih turun: cek dulu dengan Steam ditutup total (konfigurasi
+  Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.
