@@ -52,6 +52,18 @@ Reset;                                                                          
 Reset; $script:Ent = @(Ent $sd 0); $script:Drv = @(Drv $sd 'BayHub Technology' '2.1.101.10550');  Harus 'SD normal' (Status { & $galat 'sd' }) 'terpasang'
 Reset; $script:Ent = @(Ent $sd 10); $script:Drv = @(Drv $sd 'BayHub Technology' '2.1.101.10550'); Harus 'SD kode 10' (Status { & $galat 'sd' }) 'perlu restart'
 Reset; $script:Ent = @(Ent $sd 0); $script:Drv = @(Drv $sd 'Microsoft' '10.0');  Harus 'SD bukan BayHub' (Status { & $galat 'sd' }) 'gagal'
+# ViGEmBus: terdaftar belum tentu aktif
+function Bus($kode) { [pscustomobject]@{ Service = 'ViGEmBus'; Name = 'bus'; ConfigManagerErrorCode = $kode } }
+Reset; $script:Ent = @((Ent 'PCI\OK' 0), (Bus 0)); Harus 'ViGEmBus aktif' (Status { CekViGEm }) 'terpasang'
+Reset; $script:Ent = @(Bus 10);          Harus 'ViGEmBus bermasalah' (Status { CekViGEm }) 'belum terverifikasi'
+Reset; $script:Ent = @(Ent 'PCI\OK' 0); Harus 'ViGEmBus tidak ada' (Status { CekViGEm }) 'belum terverifikasi'
+Reset; $script:Rusak = $true;            Harus 'ViGEmBus tidak terbaca' (Status { CekViGEm }) 'belum terverifikasi'
+# Checksum unduhan: yang cocok dipertahankan, yang berbeda ditolak dan dihapus
+$f = Join-Path ([IO.Path]::GetTempPath()) 'uji-hash.bin'
+[IO.File]::WriteAllText($f, 'abc'); $h = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+Reset; Harus 'checksum cocok' (Status { PastikanHash $f $h }) 'terpasang'; Harus 'file dipertahankan' (Test-Path $f) 'True'
+[IO.File]::WriteAllText($f, 'abd')
+Reset; Harus 'checksum berbeda' (Status { PastikanHash $f $h }) 'gagal';   Harus 'file dihapus' (Test-Path $f) 'False'
 # Status: yang terberat menang, dan restart komponen lama tidak menular ke berikutnya
 Reset; Harus 'dilewati menang' (Status { Catat 'belum terverifikasi' 'a'; Catat 'dilewati' 'b'; $script:PerluRestart = $true }) 'dilewati'
 Harus 'restart tidak menular' (Status { }) 'terpasang'

@@ -17,7 +17,8 @@ dengan urutan sesuai saran Valve:
 | 5 | Audio 1/2 | `cs35l41-V1.2.1.0.zip` | `pnputil` |
 | 6 | Audio 2/2 | `NAU88L21_x64_1.0.6.0_WHQL...zip` | `pnputil` |
 
-File driver tetap asli dari Valve dan bertanda tangan digital. Yang dibuat
+File driver tetap asli dari Valve dan bertanda tangan digital, dan SHA256-nya
+dicek sebelum dipasang. Yang dibuat
 custom hanya cara memasangnya. Salinan paket aslinya ada di
 [driver/](../driver/README.md).
 

@@ -178,6 +178,17 @@ function Unduh([string]$url, [string]$tujuan) {
     Move-Item -LiteralPath $sementara -Destination $tujuan -Force
 }
 
+# File yang baru diunduh harus persis seperti yang sudah diperiksa, karena dijalankan
+# sebagai Administrator. Kalau berbeda, dihapus dan langkahnya gagal.
+function PastikanHash([string]$file, [string]$sha256) {
+    $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    if ($hash -ne $sha256) {
+        Remove-Item -LiteralPath $file -Force
+        throw "Checksum $(Split-Path $file -Leaf) tidak cocok (didapat $hash). File dihapus; coba lagi. Kalau tetap sama, file di servernya sudah berubah: pakai DriverSD versi terbaru."
+    }
+    Tulis '   checksum SHA256 cocok'
+}
+
 function Ekstrak([string]$zip, [string]$folder) {
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
     try {
@@ -279,6 +290,7 @@ function Pasang($d, [int]$nomor) {
     if (-not (AmbilOffline $nama $zip $d.Hash)) {
         Tulis '   mengunduh...'
         Unduh "$Base/$($d.Zip)" $zip
+        PastikanHash $zip $d.Hash
     }
 
     Tulis '   mengekstrak...'
@@ -602,6 +614,17 @@ $SdtHash = '__SDT_SHA256__'
 $Versi = $SdtTag
 if ($Versi -like '__*') { $Versi = 'build lokal' }
 
+# ViGEmBus (controller Xbox virtual): terdaftar saja belum cukup, perangkatnya harus aktif.
+# Hanya dicatat, bukan kegagalan: sebelum restart perangkatnya memang bisa belum aktif.
+function CekViGEm {
+    try { $bus = @(Get-CimInstance Win32_PnPEntity | Where-Object { [string]$_.Service -eq 'ViGEmBus' }) }
+    catch { Catat 'belum terverifikasi' 'status ViGEmBus tidak bisa dibaca'; return }
+    foreach ($b in $bus) { Tulis "   ViGEmBus: $($b.Name)  |  status $($b.ConfigManagerErrorCode)" }
+    if (@($bus | Where-Object { $_.ConfigManagerErrorCode -eq 0 }).Count -eq 0) {
+        Catat 'belum terverifikasi' 'ViGEmBus (controller Xbox virtual) belum aktif; restart, lalu periksa dengan DriverSD.exe -Cek'
+    }
+}
+
 # Yang dibutuhkan Steam Deck Tools tapi belum ada. Dinilai dari keadaan Windows, bukan dari
 # kode keluar installernya, karena versi yang sudah ada bisa membuat kodenya bukan 0.
 function ToolsKurang {
@@ -619,7 +642,8 @@ function ToolsKurang {
     foreach ($n in 'Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App') {
         if (-not (Test-Path -Path (Join-Path $env:ProgramFiles "dotnet\shared\$n\6.*"))) { $kurang += '.NET 6 Desktop Runtime'; break }
     }
-    if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\ViGEmBus')) { $kurang += 'ViGEmBus' }
+    if (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\ViGEmBus') { CekViGEm }
+    else { $kurang += 'ViGEmBus' }
     # Kode keluar tiap dependensi dicatat installer (patch 0006); berguna untuk melacak kegagalan.
     $ini = Join-Path $folder 'Redist\exitcodes.ini'
     if (Test-Path -LiteralPath $ini) {
@@ -631,7 +655,7 @@ function ToolsKurang {
 function PastikanTools {
     $kurang = @(ToolsKurang)
     if ($kurang.Count -gt 0) { throw "Steam Deck Tools belum lengkap, tidak ada: $($kurang -join ', ')." }
-    Tulis '   aplikasi, .NET 6, VC++ dan ViGEmBus lengkap'
+    Tulis '   aplikasi, .NET 6, VC++ dan ViGEmBus terpasang'
 }
 
 function PasangTools {
@@ -642,12 +666,7 @@ function PasangTools {
         if (-not (AmbilOffline $SdtFile $exe $SdtHash)) {
             Tulis '   mengunduh...'
             Unduh $url $exe
-            $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-            if ($hash -ne $SdtHash) {
-                Remove-Item -LiteralPath $exe -Force
-                throw "Checksum installer tidak cocok (didapat $hash). File dihapus; coba lagi."
-            }
-            Tulis '   checksum SHA256 cocok'
+            PastikanHash $exe $SdtHash
         }
         Tulis '   memasang (senyap, termasuk .NET 6, VC++ dan ViGEmBus)...'
         # Installer menyalakan keempat aplikasi di akhir; aplikasi itu terus
@@ -967,12 +986,7 @@ function PasangAdb {
         }
         Tulis '   mengunduh driver USB resmi Google (9 MB)...'
         Unduh $AdbUrl $zip
-        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-        if ($hash -ne $AdbHash) {
-            Remove-Item -LiteralPath $zip -Force
-            throw "Checksum driver USB Google tidak cocok (didapat $hash). File dihapus; coba lagi."
-        }
-        Tulis '   checksum SHA256 cocok'
+        PastikanHash $zip $AdbHash
     }
     $folder = Join-Path $Kerja 'xadb'
     Ekstrak $zip $folder

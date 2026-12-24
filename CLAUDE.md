@@ -145,6 +145,10 @@ setiap mode senyap punya cara cadangan.
   devices": itu HP yang sedang tidak tersambung, bukan masalah.
 - 2026-12-22: `adb devices` mendeteksi Xiaomi 14T Pro pemilik. HP itu memakai WinUSB
   bawaan Windows, jadi muncul di "Universal Serial Bus devices", bukan "Android Phone".
+- 2026-12-24, pre.23 online di Steam Deck pemilik: semua komponen `terpasang`, dan `-Cek`
+  sesudah restart normal (GPU 0405, Wi-Fi 8822CE 2024.0.10.137, BayHub 2.1.101.10550).
+  Installer ViGEmBus memberi kode 1603 saat dipasang ulang (penyebab pasti belum
+  diketahui, di runner 0); karena itu perangkat ViGEmBus sekarang dicek aktif.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
@@ -184,6 +188,8 @@ setiap mode senyap punya cara cadangan.
 - `-Cek` hanya memeriksa (GPU, Wi-Fi, kartu SD, Steam Deck Tools); tidak boleh mengubah apa pun.
 - Installer yang melewati batas 60 menit **tidak dimatikan** (bisa merusak pemasangan
   driver); langkah berikutnya ditahan lewat `$script:Macet`.
+- Semua unduhan dicek SHA256-nya, termasuk driver Valve (`PastikanHash`). Kalau Valve
+  mengganti file, perbarui `Hash` di `$Driver` dan paket di `driver/valve-lcd/` bersamaan.
 - Restart: bawaannya tidak, dan tanpa `-Force`.
 - Internet dicek per server dan hanya untuk paket yang tidak ada di folder offline.
 - Adrenalin versi lain dicadangkan dari cache MSI Windows sebelum dilepas, dan dikembalikan

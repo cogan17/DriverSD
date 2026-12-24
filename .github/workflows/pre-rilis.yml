@@ -395,7 +395,8 @@ jobs:
           foreach ($a in 'FanControl', 'PowerControl', 'SteamController', 'PerformanceOverlay') {
             if (-not (Test-Path "$env:ProgramFiles\SteamDeckTools\$a.exe")) { throw "$a.exe tidak terpasang" }
           }
-          if ($log -notmatch 'aplikasi, .NET 6, VC\+\+ dan ViGEmBus lengkap') { throw 'dependensi tidak diperiksa' }
+          if ($log -notmatch 'aplikasi, .NET 6, VC\+\+ dan ViGEmBus terpasang') { throw 'dependensi tidak diperiksa' }
+          if ($log -notmatch 'ViGEmBus: .+\|  status 0') { throw 'perangkat ViGEmBus tidak terdeteksi aktif' }
           foreach ($n in 'VisualCpp', 'ViGEmBus', 'DotNet6') { if ($log -notmatch "kode keluar $n=") { throw "kode keluar $n tidak dicatat" } }
 
       # Dependensinya sudah ada sekarang, jadi kode keluarnya bisa bukan 0; tetap harus lolos.
