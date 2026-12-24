@@ -414,11 +414,12 @@ jobs:
           # Runner tidak punya GPU dan kartu SD Steam Deck, jadi -Cek harus menjawab 1
           $h = DriverSD '-Cek'
           if ($h.Kode -ne 1 -or $h.Log -notmatch 'Perlu dilihat: GPU \(gagal\)' -or $h.Log -match 'Steam Deck Tools \(') { throw "-Cek salah (kode $($h.Kode))" }
-          $kunci = 'HKLM:\SYSTEM\CurrentControlSet\Services\ViGEmBus'
-          if (-not (Test-Path $kunci)) { throw 'layanan ViGEmBus tidak ada' }
-          Rename-Item $kunci 'ViGEmBus-uji'
-          try { $h = DriverSD '-Cek' } finally { Rename-Item "$kunci-uji" 'ViGEmBus' }
-          if ($h.Log -notmatch 'tidak ada: ViGEmBus') { throw 'dependensi yang hilang tidak terdeteksi' }
+          # Tandai VC++ belum terpasang (registry saja), lalu kembalikan
+          $kunci = @('HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64') | Where-Object { Test-Path $_ }
+          if (-not $kunci) { throw 'kunci VC++ tidak ada' }
+          $kunci | ForEach-Object { Set-ItemProperty $_ -Name Installed -Value 0 }
+          try { $h = DriverSD '-Cek' } finally { $kunci | ForEach-Object { Set-ItemProperty $_ -Name Installed -Value 1 } }
+          if ($h.Kode -ne 1 -or $h.Log -notmatch 'tidak ada: Visual C\+\+ Runtime' -or $h.Log -notmatch 'Steam Deck Tools \(gagal\)') { throw 'dependensi yang hilang tidak terdeteksi' }
 
       - name: Log
         if: always()
