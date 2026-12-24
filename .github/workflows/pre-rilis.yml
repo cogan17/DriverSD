@@ -99,6 +99,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'build gagal' }
           dotnet test --no-restore --verbosity normal
           if ($LASTEXITCODE -ne 0) { throw 'tes gagal' }
+          # Logika batas cas (patch 0007) dengan chip baterai tiruan
+          $env:Sumber = $PWD.Path
+          dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/batas-cas"
+          if ($LASTEXITCODE -ne 0) { throw 'uji batas cas gagal' }
+          Remove-Item Env:Sumber
           foreach ($a in 'FanControl', 'PerformanceOverlay', 'PowerControl', 'SteamController', 'Updater') {
             if (-not (Test-Path "SteamDeckTools-$env:SDT_TAG/$a.exe")) { throw "$a.exe tidak ada di hasil build" }
           }

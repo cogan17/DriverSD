@@ -21,6 +21,9 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](../steam-deck
 - **Batas cas (Charge Limit) bisa diatur** di Steam Deck LCD board `0x6`. Di
   versi asli menunya selalu kembali ke 70% tanpa memasang batas apa pun.
   Pilihannya sekarang 50% sampai 100%.
+- **Pengisian sampai tepat di Charge Limit.** Di versi asli, baterai yang dicolok
+  di 78% dengan batas 80% tidak mengisi sama sekali. Sekarang Power Control
+  memancing pengisian beberapa menit sesudah charger dicolok.
 - **Pointer tidak mudah jalan sendiri di profil Desktop.** Zona mati stik
   diperbesar dan bisa diatur di Settings Steam Controller
   (`DesktopJoystickDeadzone`).

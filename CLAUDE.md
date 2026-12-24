@@ -216,6 +216,8 @@ setiap mode senyap punya cara cadangan.
   dipilih 100%, naik ke 91% dalam satu jam. Laporan `powercfg /batteryreport`: baterai turun
   dari 82%, dicolok di 78%, lalu diam hampir 4 jam. Jadi bukan berhenti 2% terlalu awal,
   melainkan chip tidak mulai mengisi di dekat batas (dari 60-63% pengisian mulai normal;
-  ambang pastinya belum diketahui). Jangan menambah angka batas: bisa melewati 80%.
+  ambang pastinya belum diketahui). Jangan menambah angka batas secara tetap: bisa
+  melewati 80%. Patch 0007 menaikkannya sebentar lalu mengembalikannya (logika di
+  `ChargeTopUp.cs`, diuji `.github/uji/batas-cas`); belum diuji di perangkat.
 - Kalau pointer turun lagi: cek dulu dengan Steam ditutup total (konfigurasi
   Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.

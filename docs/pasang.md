@@ -109,7 +109,7 @@ Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memaka
 | Log menulis `ResultCode: -3` di pembaca kartu SD | Drivernya sudah pernah dipasang. DriverSD otomatis memakai cara lain; lihat status "Pembaca kartu SD" di ringkasan |
 | Kartu SD tidak terbaca | Kartu berformat SteamOS (ext4) memang tidak bisa dibaca Windows. Kalau bukan itu, jalankan ulang DriverSD versi terbaru |
 | Charge Limit selalu kembali ke 70% | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru |
-| Charger dicolok tapi baterai tidak naik | Cek Charge Limit. Kalau charger dicolok saat baterai sudah dekat batasnya, misalnya 78% pada batas 80%, pengisian bisa tidak dimulai. Pilih 100% untuk mengisi penuh |
+| Charger dicolok tapi baterai tidak naik | Cek Charge Limit. Kalau charger dicolok saat baterai sudah dekat batasnya, misalnya 78% pada batas 80%, chip baterai tidak mulai mengisi. Diperbaiki sesudah pre.24: pasang `DriverSD-Tools.exe` terbaru, pilih batasnya sekali lagi, lalu tunggu beberapa menit |
 | Pointer turun sendiri di profil Desktop | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru. Kalau masih, tutup Steam sepenuhnya, lalu naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
 | Log Steam Controller berukuran beberapa MB | Sudah diperbaiki. Log lama di `Documents\SteamDeckTools\Logs` aman dihapus |
 

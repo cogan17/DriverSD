@@ -92,6 +92,19 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
 - DriverSD lalu memastikan ketiganya benar-benar ada di Windows. Kode keluar saja
   tidak cukup: versi lebih baru yang sudah terpasang juga memberi kode bukan 0.
 
+### `0007-charge-top-up.patch` (Power Control)
+
+- Kalau charger dicolok saat baterai sudah dekat Charge Limit (misalnya 78% pada
+  batas 80%), chip baterai tidak mulai mengisi. Kalau energi baterai tidak naik
+  selama 3 menit, batas dinaikkan 5% bertahap (paling tinggi 100%) sampai baterai
+  mengisi, lalu dikembalikan begitu pilihan pengguna tercapai.
+- Hanya sekali per colokan charger, supaya baterai tidak bolak-balik mengisi.
+- Batas asli dikembalikan saat charger dicabut, sleep, shutdown, dan aplikasi
+  ditutup. Kalau aplikasi mati mendadak, dikembalikan saat aplikasi dibuka lagi.
+- Tidak dimulai selagi ada game di layar depan (dikenali lewat RTSS), dan tidak
+  dilakukan kalau batas di chip sudah diubah program lain.
+- Setiap langkah dicatat di log Power Control (`ChargeLimit: ...`).
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

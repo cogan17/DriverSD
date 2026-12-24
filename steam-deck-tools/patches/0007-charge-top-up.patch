@@ -1,0 +1,370 @@
+diff --git a/PowerControl/Controller.cs b/PowerControl/Controller.cs
+index 6f97b5b..14f393f 100644
+--- a/PowerControl/Controller.cs
++++ b/PowerControl/Controller.cs
+@@ -34,6 +34,7 @@ namespace PowerControl
+         System.Windows.Forms.Timer neptuneTimer;
+ 
+         ProfilesController? profilesController;
++        ChargeLimiter? chargeLimiter;
+ 
+         SharedData<PowerControlSetting> sharedData = SharedData<PowerControlSetting>.CreateNew();
+ 
+@@ -156,6 +157,7 @@ namespace PowerControl
+             osdTimer.Interval = 250;
+             osdTimer.Enabled = true;
+ 
++            chargeLimiter = new ChargeLimiter();
+             profilesController = new ProfilesController();
+ 
+             GlobalHotKey.RegisterHotKey(Settings.Default.MenuUpKey, () =>
+@@ -444,6 +446,7 @@ namespace PowerControl
+         public void Dispose()
+         {
+             using (profilesController) { }
++            using (chargeLimiter) { }
+             components.Dispose();
+             osdClose();
+         }
+diff --git a/PowerControl/Helpers/ChargeLimiter.cs b/PowerControl/Helpers/ChargeLimiter.cs
+new file mode 100644
+index 0000000..f87406c
+--- /dev/null
++++ b/PowerControl/Helpers/ChargeLimiter.cs
+@@ -0,0 +1,182 @@
++using CommonHelpers;
++using Microsoft.Win32;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++
++namespace PowerControl.Helpers
++{
++    // DriverSD: connects ChargeTopUp to the battery and to the EC
++    internal sealed class ChargeLimiter : IDisposable
++    {
++        private const int IntervalMs = 20000;
++
++        public static ChargeLimiter? Current { get; private set; }
++
++        private readonly ChargeTopUp topUp = new ChargeTopUp();
++        private readonly Stopwatch clock = Stopwatch.StartNew();
++        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer() { Interval = IntervalMs };
++
++        public ChargeLimiter()
++        {
++            var limit = Settings.Default.ChargeLimit;
++
++            if (Settings.Default.ChargeLimitRaised)
++            {
++                Log.TraceLine("ChargeLimit: was closed while raised, going back to {0}%", limit);
++                topUp.SetInterrupted(limit);
++            }
++            else
++                topUp.SetLimit(limit);
++
++            Current = this;
++            timer.Tick += delegate { Tick(); };
++            timer.Start();
++            SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
++            SystemEvents.SessionEnding += SystemEvents_SessionEnding;
++            Tick();
++        }
++
++        public void Dispose()
++        {
++            SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
++            SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
++            timer.Dispose();
++            Restore("exit");
++            Current = null;
++        }
++
++        // The user (or a profile) has picked a limit and it was written to the EC
++        public void LimitChanged(int limit)
++        {
++            Settings.Default.ChargeLimit = limit;
++            Settings.Default.ChargeLimitRaised = false;
++            topUp.SetLimit(limit);
++        }
++
++        private void Tick()
++        {
++            try
++            {
++                if (!GetBattery(out var battery))
++                    return;
++
++                var wasRaised = topUp.Raised;
++                var value = topUp.Tick(clock.Elapsed, battery.AcOnLine != 0,
++                    battery.RemainingCapacity, battery.MaxCapacity, !OSDHelpers.IsOSDForeground());
++                if (value is null)
++                    return;
++
++                Log.TraceLine("ChargeLimit: battery={0}/{1} mWh, AC={2}, limit={3}%, raised={4}%, writing {5}%",
++                    battery.RemainingCapacity, battery.MaxCapacity, battery.AcOnLine, topUp.Limit, wasRaised, value);
++                Write(value.Value);
++            }
++            catch (Exception e)
++            {
++                Log.TraceLine("ChargeLimit: {0}", e);
++            }
++        }
++
++        private void Restore(string reason)
++        {
++            try
++            {
++                if (topUp.Raised == 0)
++                    return;
++                Log.TraceLine("ChargeLimit: {0}, going back to {1}%", reason, topUp.Limit);
++                Write(topUp.Limit);
++            }
++            catch (Exception e)
++            {
++                Log.TraceLine("ChargeLimit: {0}", e);
++            }
++        }
++
++        private void Write(int value)
++        {
++            var raise = value != topUp.Limit;
++
++            using (var vlv0100 = new Vlv0100() { ResetFanOnClose = false })
++            {
++                var expected = topUp.Raised == 0 ? topUp.Limit : topUp.Raised;
++
++                // Never raise a limit that was changed by something else
++                if (!vlv0100.Open() || (raise && vlv0100.GetMaxBatteryCharge() != expected))
++                {
++                    Log.TraceLine("ChargeLimit: not available or changed elsewhere");
++                    if (raise)
++                        topUp.Disarm();
++                    return;
++                }
++
++                // Saved first: if the application dies now, the next start repairs it
++                if (raise)
++                {
++                    Settings.Default.ChargeLimitRaised = true;
++                    if (!Settings.Default.ChargeLimitRaised)
++                    {
++                        Log.TraceLine("ChargeLimit: settings cannot be saved, limit is not raised");
++                        topUp.Disarm();
++                        return;
++                    }
++                }
++
++                vlv0100.SetMaxBatteryCharge(value);
++                if (vlv0100.GetMaxBatteryCharge() != value)
++                {
++                    // Restoring is repeated on the next tick, raising is not
++                    Log.TraceLine("ChargeLimit: {0}% was not accepted", value);
++                    if (raise)
++                    {
++                        topUp.Written(value);
++                        topUp.Disarm();
++                    }
++                    return;
++                }
++            }
++
++            topUp.Written(value);
++            if (!raise)
++                Settings.Default.ChargeLimitRaised = false;
++        }
++
++        private void SystemEvents_PowerModeChanged(object sender, PowerModeChangedEventArgs e)
++        {
++            if (e.Mode == PowerModes.Suspend)
++                Restore("suspend");
++            else if (e.Mode == PowerModes.Resume)
++                topUp.Restart();
++        }
++
++        private void SystemEvents_SessionEnding(object sender, SessionEndingEventArgs e)
++        {
++            Restore("shutdown");
++        }
++
++        private static bool GetBattery(out SystemBatteryState state)
++        {
++            return CallNtPowerInformation(5 /* SystemBatteryState */, IntPtr.Zero, 0,
++                out state, (uint)Marshal.SizeOf<SystemBatteryState>()) == 0 && state.BatteryPresent != 0;
++        }
++
++        [StructLayout(LayoutKind.Sequential)]
++        private struct SystemBatteryState
++        {
++            public byte AcOnLine;
++            public byte BatteryPresent;
++            public byte Charging;
++            public byte Discharging;
++            public byte Spare0, Spare1, Spare2;
++            public byte Tag;
++            public uint MaxCapacity;
++            public uint RemainingCapacity;
++            public uint Rate;
++            public uint EstimatedTime;
++            public uint DefaultAlert1;
++            public uint DefaultAlert2;
++        }
++
++        [DllImport("powrprof.dll")]
++        private static extern uint CallNtPowerInformation(int level, IntPtr input, uint inputSize,
++            out SystemBatteryState output, uint outputSize);
++    }
++}
+diff --git a/PowerControl/Helpers/ChargeTopUp.cs b/PowerControl/Helpers/ChargeTopUp.cs
+new file mode 100644
+index 0000000..46287b2
+--- /dev/null
++++ b/PowerControl/Helpers/ChargeTopUp.cs
+@@ -0,0 +1,111 @@
++namespace PowerControl.Helpers
++{
++    // DriverSD: decides when the charge limit has to be raised for a moment.
++    //
++    // When the charger is connected with the battery already close to the limit
++    // (for example 78% with a limit of 80%), the EC does not start charging. The
++    // limit is then raised in small steps until the battery really charges, and set
++    // back as soon as the battery reaches the limit the user has picked.
++    //
++    // No hardware access here, so it can be tested without a Steam Deck.
++    public class ChargeTopUp
++    {
++        public static readonly TimeSpan StallTime = TimeSpan.FromMinutes(3);
++        public const uint ProgressMWh = 100;
++        public const int Step = 5;
++
++        // Limit picked by the user, 0 if unknown
++        public int Limit { get; private set; }
++        // Raised limit that is active now, 0 if not raised
++        public int Raised { get; private set; }
++        // One top-up per charger connection, so that the battery does not keep
++        // cycling around the limit
++        public bool Armed { get; private set; }
++
++        private uint? reference;
++        private TimeSpan since;
++
++        public void SetLimit(int limit)
++        {
++            Limit = limit;
++            Raised = 0;
++            Armed = true;
++            reference = null;
++        }
++
++        // The application was closed while the limit was raised
++        public void SetInterrupted(int limit)
++        {
++            SetLimit(limit);
++            Raised = 100;
++            Armed = false;
++        }
++
++        public void Disarm()
++        {
++            Armed = false;
++        }
++
++        public void Restart()
++        {
++            Armed = true;
++            reference = null;
++        }
++
++        // Returns the limit to write now, or null if nothing has to be done
++        public int? Tick(TimeSpan now, bool onAC, uint remaining, uint full, bool canStart)
++        {
++            if (Limit <= 0 || Limit >= 100)
++                return null;
++
++            if (!onAC || full == 0)
++            {
++                Restart();
++                return Restore();
++            }
++
++            if ((ulong)remaining * 100 >= (ulong)full * (ulong)Limit)
++                Armed = false;
++
++            if (!Armed)
++                return Restore();
++
++            if (reference is null || remaining >= reference + ProgressMWh)
++            {
++                reference = remaining;
++                since = now;
++                return null;
++            }
++
++            if (remaining < reference)
++                reference = remaining;
++
++            if (now - since < StallTime)
++                return null;
++
++            if (Raised == 0 && !canStart)
++                return null;
++
++            if (Raised >= 100)
++            {
++                // Charger too weak, or something else holds the battery
++                Armed = false;
++                return Restore();
++            }
++
++            return Math.Min(100, (Raised == 0 ? Limit : Raised) + Step);
++        }
++
++        // Has to be called once the limit returned by Tick() was written
++        public void Written(int value)
++        {
++            Raised = value == Limit ? 0 : value;
++            reference = null;
++        }
++
++        private int? Restore()
++        {
++            return Raised != 0 ? Limit : null;
++        }
++    }
++}
+diff --git a/PowerControl/Options/BatteryChargeLimit.cs b/PowerControl/Options/BatteryChargeLimit.cs
+index 2dc3839..3e86396 100644
+--- a/PowerControl/Options/BatteryChargeLimit.cs
++++ b/PowerControl/Options/BatteryChargeLimit.cs
+@@ -30,6 +30,7 @@ namespace PowerControl.Options
+                             vlv0100.FirmwareVersion, vlv0100.BoardID, vlv0100.PDCS);
+                         return "?";
+                     }
++                    Helpers.ChargeLimiter.Current?.LimitChanged(newValue.Value);
+                     return newValue.ToString() + "%";
+                 }
+             }
+diff --git a/PowerControl/Settings.cs b/PowerControl/Settings.cs
+index 00502e4..6c1551e 100644
+--- a/PowerControl/Settings.cs
++++ b/PowerControl/Settings.cs
+@@ -53,6 +53,20 @@ namespace PowerControl
+             set { Set("EnableVolumeControls", value); }
+         }
+ 
++        // DriverSD: last charge limit that was picked, 0 if none
++        public int ChargeLimit
++        {
++            get { return Get<int>("ChargeLimit", 0); }
++            set { Set("ChargeLimit", value); }
++        }
++
++        // DriverSD: the EC holds a higher limit than ChargeLimit for a moment
++        public bool ChargeLimitRaised
++        {
++            get { return Get<bool>("ChargeLimitRaised", false); }
++            set { Set("ChargeLimitRaised", value); }
++        }
++
+         public bool EnableExperimentalFeatures
+         {
+             get { return Instance.IsDEBUG; }
