@@ -11,6 +11,7 @@ param(
     [switch]$HanyaTools,      # Steam Deck Tools saja
     [switch]$HanyaAdrenalin,  # AMD Software Adrenalin saja (driver APU harus sudah terpasang)
     [switch]$HanyaAdb,        # driver USB Android (ADB) saja
+    [switch]$Cek,             # hanya periksa hasil pemasangan (misalnya sesudah restart), tanpa mengubah apa pun
     [switch]$TanpaRestart     # jangan tawarkan restart di akhir
 )
 
@@ -45,12 +46,15 @@ $Offline = [IO.Path]::Combine($Asal, 'offline')
 #   inf   : pnputil /add-driver /install.
 $Driver = @(
     @{ Nama = 'APU (grafis)';     Zip = 'Aerith_Sephiroth_Windows_Driver_2309131113.zip';                Jenis = 'amd';   File = 'Setup.exe'; Versi = '31.0.21020.1014'; Hash = '530f82da29e7cf48437b993c0642a4eb66a5ead47635d8226846d9935947ee81' }
-    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf'); Hash = 'cc4ec7534287a323529c3ac4f173a2b23f9f7ffd161774e2d7d36ab67fa76580' }
+    @{ Nama = 'Wi-Fi';            Zip = 'RTLWlanE_WindowsDriver_2024.0.10.137_Drv_3.00.0039_Win11.L.zip'; Jenis = 'is';    File = 'Setup.exe';   Cadangan = @('netrtwlane.inf'); Cek = 'wifi'; Hash = 'cc4ec7534287a323529c3ac4f173a2b23f9f7ffd161774e2d7d36ab67fa76580' }
     @{ Nama = 'Bluetooth';        Zip = 'RTBlueR_FilterDriver_1041.3005_1201.2021_new_L.zip';             Jenis = 'rtkbt'; File = 'Rtkfilter.inf'; Hash = '8dd2b65d8bc9c34289ff3835486643a63207a38106fc1bb0a5ff008663aed7ef' }
     @{ Nama = 'Pembaca kartu SD'; Zip = 'BayHub_SD_STOR_installV3.4.01.89_W10W11_logoed_20220228.zip';    Jenis = 'is';    File = 'setup.iss';   Cadangan = @('bhtsddr.inf', '*.msi'); Cek = 'sd'; Hash = '142687b729f9a83d21a877c89e3f53a479015402401c03a713d4be7fec93ec2e' }
     @{ Nama = 'Audio 1/2';        Zip = 'cs35l41-V1.2.1.0.zip';                                          Jenis = 'inf';   File = 'cs35l41.inf'; Hash = 'd3b9b0fdbf098a3f9a39fde05cda8a0cc6189c24fe1048fbfd12a2a54a4b9637' }
     @{ Nama = 'Audio 2/2';        Zip = 'NAU88L21_x64_1.0.6.0_WHQL%20-%20DUA_BIQ_WHQL.zip';              Jenis = 'inf';   File = 'NAU88L21.inf'; Hash = 'f042cb68ff58cfcbf5c303edc418fe26aba63c96961ab56372bb21dfc80f6109' }
 )
+
+# Versi driver di paket Wi-Fi (DriverVer di netrtwlane.inf).
+$WifiVersi = '2024.0.10.137'
 
 # Kode keluar yang berarti berhasil: 0 = sukses, 3010/1641 = sukses, perlu restart.
 $KodeSukses = @(0, 1641, 3010)
@@ -78,10 +82,66 @@ function AmbilOffline([string]$nama, [string]$tujuan, [string]$sha256) {
     return $false
 }
 
-function AdaInternet {
-    try { $null = Invoke-WebRequest -Uri "$Base/cs35l41-V1.2.1.0.zip" -Method Head -UseBasicParsing -TimeoutSec 15; return $true }
-    catch { return $false }
+# Status komponen yang sedang dikerjakan. Langkah yang tidak gagal belum tentu sudah
+# terpasang, jadi keadaan lain dicatat di sini dan ikut di ringkasan akhir:
+# 'perlu restart', 'belum terverifikasi', atau 'dilewati' (urut dari yang paling ringan).
+$script:Hasil        = @()
+$script:Catatan      = @()
+$script:PerluRestart = $false
+$script:Macet        = $false   # ada installer yang belum selesai; langkah berikutnya ditahan
+$TingkatStatus = @('terpasang', 'perlu restart', 'belum terverifikasi', 'dilewati')
+
+function Catat([string]$status, [string]$alasan) {
+    $script:Catatan += @{ Status = $status; Alasan = $alasan }
 }
+
+# Kerjakan satu komponen dan simpan statusnya ke $script:Hasil.
+function Langkah([string]$judul, [scriptblock]$aksi) {
+    if ($script:Macet) {
+        Tulis '   DILEWATI: installer sebelumnya masih berjalan' 'DarkYellow'
+        $script:Hasil += @{ Nama = $judul; Status = 'dilewati'; Alasan = 'installer sebelumnya masih berjalan' }
+        return
+    }
+    $restartLama = $script:PerluRestart
+    $script:PerluRestart = $false
+    $script:Catatan = @()
+    try {
+        $null = & $aksi
+        if ($script:PerluRestart) { Catat 'perlu restart' '' }
+        $status = 'terpasang'
+        foreach ($c in $script:Catatan) {
+            if ([array]::IndexOf($TingkatStatus, $c.Status) -gt [array]::IndexOf($TingkatStatus, $status)) { $status = $c.Status }
+        }
+        $alasan = @($script:Catatan | Where-Object { $_.Status -eq $status -and $_.Alasan } | ForEach-Object { $_.Alasan } | Select-Object -Unique) -join '; '
+        if ($status -eq 'terpasang') { Tulis '   selesai' 'Green' }
+        elseif ($status -eq 'perlu restart') { Tulis '   selesai, aktif sesudah restart' 'Green' }
+        else { Tulis "   $($status.ToUpper()): $alasan" 'DarkYellow' }
+    } catch {
+        $status = 'gagal'; $alasan = $_.Exception.Message
+        Tulis "   GAGAL: $alasan" 'Red'
+    }
+    $script:Hasil += @{ Nama = $judul; Status = $status; Alasan = $alasan }
+    if ($restartLama) { $script:PerluRestart = $true }
+}
+
+# True kalau server $url menjawab apa pun (403/404 juga berarti terjangkau). Tiap server
+# hanya dicek sekali, karena satu server yang mati bukan berarti tidak ada internet.
+$script:Jangkau = @{}
+function Terjangkau([string]$url) {
+    $server = ([Uri]$url).Authority
+    if (-not $script:Jangkau.ContainsKey($server)) {
+        $ada = $false
+        foreach ($coba in 1, 2) {
+            try { $null = Invoke-WebRequest -Uri $url -Method Head -UseBasicParsing -TimeoutSec 15; $ada = $true }
+            catch { $ada = ($null -ne $_.Exception.Response) }
+            if ($ada) { break }
+        }
+        $script:Jangkau[$server] = $ada
+    }
+    return $script:Jangkau[$server]
+}
+
+function AdaPaket([string]$nama) { Test-Path -LiteralPath ([IO.Path]::Combine($Offline, $nama)) -PathType Leaf }
 
 function UkuranServer([string]$url) {
     try {
@@ -153,22 +213,45 @@ function Turunan([int]$akar, [datetime]$sejak) {
 }
 
 # Jalankan program dan tunggu sampai selesai, lalu kembalikan kode keluarnya.
-# Proses turunan (installer di dalam installer) juga ditunggu, paling lama $menit
-# menit, supaya tidak menggantung kalau installer membuka aplikasi yang terus berjalan.
-function Jalankan([string]$file, [string]$argumen, [string]$folder, [int]$menit = 30) {
+# $batasUtama: batas menit untuk programnya sendiri (0 = tanpa batas, untuk installer
+# interaktif yang menunggu pengguna). Kalau terlampaui, prosesnya TIDAK dimatikan, karena
+# menghentikan pemasangan driver di tengah jalan bisa merusak sistem; langkah ini
+# dilaporkan gagal dan langkah berikutnya ditahan.
+# $menit: batas tambahan untuk proses turunannya (installer di dalam installer). 0 = tidak
+# ditunggu, untuk installer yang membuka aplikasi yang memang terus berjalan.
+function Jalankan([string]$file, [string]$argumen, [string]$folder, [double]$menit = 30, [double]$batasUtama = 60) {
     $sejak = (Get-Date).AddSeconds(-2)
     $opsi = @{ FilePath = $file; WorkingDirectory = $folder; PassThru = $true }
     if ($argumen) { $opsi.ArgumentList = $argumen }
     $p = Start-Process @opsi
     $null = $p.Handle   # simpan handle agar ExitCode bisa dibaca setelah proses selesai
-    $p.WaitForExit()
-    $kode = $p.ExitCode
+    $nama = Split-Path $file -Leaf
 
-    $batas = (Get-Date).AddMinutes($menit)
+    # Stopwatch, bukan jam: jam Windows bisa berubah saat sinkronisasi.
+    $jam = [Diagnostics.Stopwatch]::StartNew()
+    $lapor = 10
+    while (-not $p.WaitForExit(2000)) {
+        $lama = $jam.Elapsed.TotalMinutes
+        if ($batasUtama -gt 0 -and $lama -ge $batasUtama) {
+            $script:Macet = $true
+            throw "$nama belum selesai setelah $batasUtama menit. Prosesnya dibiarkan berjalan; tunggu sampai selesai atau restart Windows, lalu jalankan DriverSD lagi."
+        }
+        if ($lama -ge $lapor) { Tulis "   $nama masih berjalan ($lapor menit)..."; $lapor += 10 }
+    }
+    $kode = $p.ExitCode
+    if ($menit -le 0) { return $kode }
+
+    $jam = [Diagnostics.Stopwatch]::StartNew()
     $pesan = $false
-    while ((Get-Date) -lt $batas) {
+    while ($true) {
         $sisa = @(Turunan $p.Id $sejak)
         if ($sisa.Count -eq 0) { break }
+        if ($jam.Elapsed.TotalMinutes -ge $menit) {
+            $siapa = @(Get-Process -Id $sisa -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName } | Select-Object -Unique) -join ', '
+            Tulis "   proses lanjutan masih berjalan setelah $menit menit: $siapa" 'DarkYellow'
+            Catat 'belum terverifikasi' "proses lanjutan $nama belum selesai ($siapa)"
+            break
+        }
         if (-not $pesan) { Tulis '   menunggu proses installer lanjutan selesai...'; $pesan = $true }
         Start-Sleep -Seconds 2
     }
@@ -250,7 +333,7 @@ function PasangAmd($setup) {
         Tulis '   GPU belum memakai driver AMD walau installer selesai.' 'DarkYellow'
     }
     Tulis '   membuka installer AMD biasa (klik Install sampai selesai)...' 'DarkYellow'
-    CekKode (Jalankan $setup.FullName '' $setup.DirectoryName) $setup.Name
+    CekKode (Jalankan $setup.FullName '' $setup.DirectoryName 30 0) $setup.Name
     if (-not (CekGpu)) { throw 'GPU masih belum memakai driver AMD (lihat Device Manager, Display adapters).' }
 }
 
@@ -272,7 +355,11 @@ function CekGpu {
                 }
             }
         }
-    } catch { Tulis "   tidak bisa membaca daftar GPU: $($_.Exception.Message)" 'DarkYellow'; return $true }
+    } catch {
+        Tulis "   tidak bisa membaca daftar GPU: $($_.Exception.Message)" 'DarkYellow'
+        Catat 'belum terverifikasi' 'status GPU tidak bisa dibaca'
+        return $true
+    }
     return $ada
 }
 
@@ -358,12 +445,62 @@ function PasangMsi([string]$msi, [string]$nomor, [string]$opsi = '') {
     if ($kode -ne 0) { $script:PerluRestart = $true }
 }
 
-# Pemeriksaan setelah pemasangan. '' = tidak ada pemeriksaan khusus.
+# Pemeriksaan setelah pemasangan. '' = tidak ada pemeriksaan khusus. Perangkat bisa
+# sedang dimulai ulang tepat setelah drivernya dipasang, jadi dicoba beberapa kali.
 function Verifikasi([string]$cek) {
-    switch ($cek) {
-        'sd'    { return (CekSd) }
-        default { return $true }
+    foreach ($coba in 1..3) {
+        switch ($cek) {
+            'sd'    { $ok = CekSd }
+            'wifi'  { $ok = CekWifi }
+            default { return $true }
+        }
+        if ($ok) { return $true }
+        if ($coba -lt 3) { Start-Sleep -Seconds 3 }
     }
+    return $false
+}
+
+# Drivernya benar tapi perangkatnya belum jalan: normal sebelum restart.
+function CekStatus([string]$apa, $perangkat) {
+    foreach ($e in $perangkat) {
+        if ([int]$e.ConfigManagerErrorCode -ne 0) {
+            $script:PerluRestart = $true
+            Tulis "   $apa berstatus kode $($e.ConfigManagerErrorCode): restart Windows, lalu periksa lagi." 'DarkYellow'
+        }
+    }
+}
+
+# Wi-Fi Steam Deck LCD: Realtek (PCI VEN_10EC). True kalau adaptornya memakai driver
+# Realtek. Windows boleh memilih versi lain (misalnya dari Windows Update); itu bukan
+# kegagalan, tapi versi yang lebih lama dari paket dicatat.
+function CekWifi {
+    try {
+        $dev = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { [string]$_.DeviceID -like 'PCI\VEN_10EC*' })
+        $ent = @(Get-CimInstance Win32_PnPEntity | Where-Object { [string]$_.PNPDeviceID -like 'PCI\VEN_10EC*' })
+    } catch {
+        Tulis "   tidak bisa membaca adaptor Wi-Fi: $($_.Exception.Message)" 'DarkYellow'
+        Catat 'belum terverifikasi' 'status adaptor Wi-Fi tidak bisa dibaca'
+        return $true
+    }
+    if ($ent.Count -eq 0) {
+        Tulis '   adaptor Wi-Fi (PCI VEN_10EC) tidak terlihat oleh Windows.' 'DarkYellow'
+        Catat 'belum terverifikasi' 'adaptor Wi-Fi tidak terlihat oleh Windows'
+        return $true
+    }
+    foreach ($e in $ent) { Tulis "   Wi-Fi: $($e.Name)  |  status $($e.ConfigManagerErrorCode)  [$($e.PNPDeviceID)]" }
+    $ok = $false; $lama = ''
+    foreach ($x in $dev) {
+        Tulis "   Wi-Fi driver: $($x.DriverProviderName) $($x.DriverVersion) ($($x.InfName))"
+        if ([string]$x.DriverProviderName -like '*Realtek*') {
+            $ok = $true
+            $v = $null
+            if (-not [Version]::TryParse([string]$x.DriverVersion, [ref]$v) -or $v -lt [Version]$WifiVersi) { $lama = [string]$x.DriverVersion }
+        }
+    }
+    if (-not $ok) { Tulis '   adaptor Wi-Fi belum memakai driver Realtek.' 'DarkYellow'; return $false }
+    if ($lama) { Catat 'belum terverifikasi' "Wi-Fi memakai driver $lama, bukan $WifiVersi" }
+    CekStatus 'Wi-Fi' $ent
+    return $true
 }
 
 # Pembaca kartu SD Steam Deck LCD: pengendali PCI BayHub/O2Micro (VEN_1217).
@@ -372,9 +509,14 @@ function CekSd {
     try {
         $dev = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { [string]$_.DeviceID -like 'PCI\VEN_1217*' })
         $ent = @(Get-CimInstance Win32_PnPEntity | Where-Object { [string]$_.PNPDeviceID -like 'PCI\VEN_1217*' })
-    } catch { Tulis "   tidak bisa membaca perangkat SD: $($_.Exception.Message)" 'DarkYellow'; return $true }
+    } catch {
+        Tulis "   tidak bisa membaca perangkat SD: $($_.Exception.Message)" 'DarkYellow'
+        Catat 'belum terverifikasi' 'status pembaca kartu SD tidak bisa dibaca'
+        return $true
+    }
     if ($ent.Count -eq 0) {
         Tulis '   pengendali kartu SD (PCI VEN_1217) tidak terlihat oleh Windows.' 'DarkYellow'
+        Catat 'belum terverifikasi' 'pembaca kartu SD tidak terlihat oleh Windows'
         return $true   # tidak bisa diverifikasi; jangan dianggap gagal
     }
     foreach ($e in $ent) { Tulis "   SD: $($e.Name)  |  status $($e.ConfigManagerErrorCode)  [$($e.PNPDeviceID)]" }
@@ -383,19 +525,52 @@ function CekSd {
         Tulis "   SD driver: $($x.DriverProviderName) $($x.DriverVersion) ($($x.InfName))"
         if ([string]$x.DriverProviderName -like '*BayHub*' -or [string]$x.DriverVersion -eq '2.1.101.10550') { $ok = $true }
     }
-    if (-not $ok) { Tulis '   pengendali kartu SD belum memakai driver BayHub.' 'DarkYellow' }
+    if ($ok) { CekStatus 'pembaca kartu SD' $ent }
+    else { Tulis '   pengendali kartu SD belum memakai driver BayHub.' 'DarkYellow' }
     return $ok
 }
 
-# Catat perangkat yang masih bermasalah di Device Manager (kode error selain 0),
-# supaya driver yang belum terpasang langsung terlihat di log.
-function CekPerangkat {
+# Perangkat yang bermasalah di Device Manager (kode error selain 0). Ok = $false kalau
+# daftarnya tidak bisa dibaca.
+function PerangkatBermasalah {
     try {
-        $bermasalah = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $null -ne $_.ConfigManagerErrorCode })
-    } catch { Tulis "Tidak bisa membaca daftar perangkat: $($_.Exception.Message)" 'DarkYellow'; return }
-    if ($bermasalah.Count -eq 0) { Tulis 'Device Manager: tidak ada perangkat bermasalah.' 'Green'; return }
-    Tulis "Device Manager: $($bermasalah.Count) perangkat bermasalah (bisa normal sebelum restart):" 'DarkYellow'
-    foreach ($b in $bermasalah) { Tulis "   kode $($b.ConfigManagerErrorCode): $($b.Name)  [$($b.PNPDeviceID)]" 'DarkYellow' }
+        $d = @(Get-CimInstance Win32_PnPEntity | Where-Object { $null -ne $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 0 } |
+               ForEach-Object { @{ Id = [string]$_.PNPDeviceID; Nama = [string]$_.Name; Kode = [int]$_.ConfigManagerErrorCode } })
+        return @{ Ok = $true; Daftar = $d }
+    } catch {
+        Tulis "Tidak bisa membaca daftar perangkat: $($_.Exception.Message)" 'DarkYellow'
+        return @{ Ok = $false; Daftar = @() }
+    }
+}
+
+# Bandingkan Device Manager sebelum dan sesudah pemasangan, supaya masalah lama tidak
+# tercampur dengan yang baru muncul. Mengembalikan jumlah masalah baru (-1 = tidak tahu).
+function CekPerangkat($awal) {
+    $baru = @(); $lama = @()
+    foreach ($coba in 1..3) {
+        $kini = PerangkatBermasalah
+        if (-not $kini.Ok) { return -1 }
+        $baru = @(); $lama = @()
+        foreach ($b in $kini.Daftar) {
+            $sama = @($awal.Daftar | Where-Object { $_.Id -eq $b.Id -and $_.Kode -eq $b.Kode })
+            if ($awal.Ok -and $sama.Count -eq 0) { $baru += $b } else { $lama += $b }
+        }
+        if ($baru.Count -eq 0) { break }
+        if ($coba -lt 3) { Start-Sleep -Seconds 5 }   # perangkat bisa sedang dimulai ulang
+    }
+    if ($kini.Daftar.Count -eq 0) { Tulis 'Device Manager: tidak ada perangkat bermasalah.' 'Green'; return 0 }
+    if ($baru.Count -gt 0) {
+        Tulis "Device Manager: $($baru.Count) masalah BARU (bisa normal sebelum restart):" 'Yellow'
+        foreach ($b in $baru) { Tulis "   kode $($b.Kode): $($b.Nama)  [$($b.Id)]" 'Yellow' }
+    }
+    if ($lama.Count -gt 0) {
+        $ket = 'sudah ada sebelum DriverSD dijalankan'
+        if (-not $awal.Ok) { $ket = 'kondisi awal tidak diketahui' }
+        Tulis "Device Manager: $($lama.Count) perangkat bermasalah ($ket):" 'DarkYellow'
+        foreach ($b in $lama) { Tulis "   kode $($b.Kode): $($b.Nama)  [$($b.Id)]" 'DarkYellow' }
+    }
+    if (-not $awal.Ok) { return -1 }
+    return $baru.Count
 }
 
 # Bluetooth: sama dengan script.ps1 Realtek (salin ke Program Files lalu pnputil),
@@ -427,6 +602,38 @@ $SdtHash = '__SDT_SHA256__'
 $Versi = $SdtTag
 if ($Versi -like '__*') { $Versi = 'build lokal' }
 
+# Yang dibutuhkan Steam Deck Tools tapi belum ada. Dinilai dari keadaan Windows, bukan dari
+# kode keluar installernya, karena versi yang sudah ada bisa membuat kodenya bukan 0.
+function ToolsKurang {
+    $kurang = @()
+    $folder = ''
+    try { $folder = [string](Get-Item -LiteralPath 'HKLM:\SOFTWARE\SteamDeckTools' -ErrorAction Stop).GetValue('') } catch { }
+    if (-not $folder) { $folder = Join-Path $env:ProgramFiles 'SteamDeckTools' }
+    foreach ($a in 'FanControl', 'PerformanceOverlay', 'PowerControl', 'SteamController') {
+        if (-not (Test-Path -LiteralPath (Join-Path $folder "$a.exe"))) { $kurang += "$a.exe" }
+    }
+    $vc = @('HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64') |
+        Where-Object { (Get-ItemProperty -LiteralPath $_ -ErrorAction SilentlyContinue).Installed -eq 1 }
+    if (-not $vc) { $kurang += 'Visual C++ Runtime' }
+    # Aplikasinya dibuat untuk .NET 6 dan tidak berjalan dengan .NET versi utama lain.
+    foreach ($n in 'Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App') {
+        if (-not (Test-Path -Path (Join-Path $env:ProgramFiles "dotnet\shared\$n\6.*"))) { $kurang += '.NET 6 Desktop Runtime'; break }
+    }
+    if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\ViGEmBus')) { $kurang += 'ViGEmBus' }
+    # Kode keluar tiap dependensi dicatat installer (patch 0006); berguna untuk melacak kegagalan.
+    $ini = Join-Path $folder 'Redist\exitcodes.ini'
+    if (Test-Path -LiteralPath $ini) {
+        Get-Content -LiteralPath $ini | Where-Object { $_ -match '=' } | ForEach-Object { Tulis "   kode keluar $_" }
+    }
+    return $kurang
+}
+
+function PastikanTools {
+    $kurang = @(ToolsKurang)
+    if ($kurang.Count -gt 0) { throw "Steam Deck Tools belum lengkap, tidak ada: $($kurang -join ', ')." }
+    Tulis '   aplikasi, .NET 6, VC++ dan ViGEmBus lengkap'
+}
+
 function PasangTools {
     if ($SdtTag -notlike '__*' -and $SdtFile -notlike '__*' -and $SdtHash -match '^[0-9a-fA-F]{64}$') {
         $url = "https://github.com/cogan17/DriverSD/releases/download/$SdtTag/$SdtFile"
@@ -446,6 +653,7 @@ function PasangTools {
         # Installer menyalakan keempat aplikasi di akhir; aplikasi itu terus
         # berjalan, jadi proses turunannya tidak ditunggu (batas 0 menit).
         CekKode (Jalankan $exe '/S' $Kerja 0) $SdtFile
+        PastikanTools
         return
     }
 
@@ -471,7 +679,8 @@ function PasangTools {
     Tulis '   mengunduh...'
     Unduh $aset.browser_download_url $exe
     Tulis '   menjalankan installer (klik Next sampai selesai)...'
-    CekKode (Jalankan $exe '' $Kerja 0) $aset.name
+    CekKode (Jalankan $exe '' $Kerja 0 0) $aset.name
+    PastikanTools
 }
 
 # AMD Software Adrenalin (aplikasi pengaturan GPU).
@@ -564,6 +773,53 @@ function CariAdrenalin {
     return @{ Kode = $kode; Exe = $exe; Ada = (Test-Path -LiteralPath $exe) }
 }
 
+# Status produk MSI: 5 = terpasang, -1 = tidak dikenal.
+function StatusMsi([string]$kode) {
+    $wi = New-Object -ComObject WindowsInstaller.Installer
+    return [int]$wi.GetType().InvokeMember('ProductState', 'GetProperty', $null, $wi, @($kode))
+}
+
+# Salin MSI aplikasi Adrenalin lama dari cache Windows, supaya bisa dikembalikan kalau
+# penggantinya gagal dipasang. Diekstrak sekali untuk memastikan isinya lengkap (tidak
+# bergantung pada file sumber yang sudah tidak ada). '' kalau tidak bisa dicadangkan.
+function CadangkanMsi([string]$kode) {
+    $msiexec = "$env:SystemRoot\System32\msiexec.exe"
+    $salinan = Join-Path $Kerja 'adrenalin-lama.msi'
+    $uji = Join-Path $Kerja 'uji-lama'
+    try {
+        $wi = New-Object -ComObject WindowsInstaller.Installer
+        $asal = [string]$wi.GetType().InvokeMember('ProductInfo', 'GetProperty', $null, $wi, @($kode, 'LocalPackage'))
+        if (-not $asal) { throw 'paketnya tidak ada di cache Windows' }
+        Copy-Item -LiteralPath $asal -Destination $salinan -Force
+        if (Test-Path -LiteralPath $uji) { Remove-Item -LiteralPath $uji -Recurse -Force }
+        $k = Jalankan $msiexec "/a `"$salinan`" /qn TARGETDIR=`"$uji`"" $Kerja
+        if ($k -ne 0) { throw "isinya tidak lengkap (kode $k)" }
+        if (-not (Cari $uji 'RadeonSoftware.exe')) { throw 'RadeonSoftware.exe tidak ada di dalamnya' }
+        return $salinan
+    } catch {
+        if ($script:Macet) { throw }
+        Tulis "   versi lama tidak bisa dicadangkan: $($_.Exception.Message)" 'DarkYellow'
+        return ''
+    } finally { Remove-Item -LiteralPath $uji -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# Pasang kembali aplikasi Adrenalin lama. Mengembalikan keterangan hasilnya.
+function PulihkanAdrenalin([string]$msi) {
+    if ($script:Macet) { return "Versi lama belum dikembalikan; paketnya ada di $msi." }
+    $msiexec = "$env:SystemRoot\System32\msiexec.exe"
+    Tulis '   mengembalikan aplikasi Adrenalin versi lama...' 'DarkYellow'
+    try {
+        if ((StatusMsi $AdrProduk) -eq 5) { $null = Jalankan $msiexec "/x $AdrProduk /qn /norestart REBOOT=ReallySuppress" $Kerja }
+        $k = Jalankan $msiexec "/i `"$msi`" /qn /norestart /l*v `"$(Join-Path $Kerja 'msipulih.log')`" REBOOT=ReallySuppress MSIFASTINSTALL=3" $Kerja
+        Tulis "   kode keluar: $k"
+        if ($KodeSukses -contains $k -and (CariAdrenalin).Ada) {
+            if ($k -ne 0) { $script:PerluRestart = $true }
+            return 'Versi lama sudah dikembalikan.'
+        }
+        return "Versi lama gagal dikembalikan (kode $k); paketnya ada di $msi."
+    } catch { return "Versi lama gagal dikembalikan ($($_.Exception.Message)); paketnya ada di $msi." }
+}
+
 function PasangAdrenalin {
     if (-not (CekGpu)) {
         $pesan = 'Driver APU dari Valve belum aktif; Adrenalin tidak bisa jalan tanpa driver itu.'
@@ -617,7 +873,14 @@ function PasangAdrenalin {
         }
 
         # Adrenalin versi lain memakai folder yang sama: lepas dulu supaya tidak bercampur.
-        if ($a.Kode -match '^\{[0-9A-Fa-f-]{36}\}$' -and $a.Kode -ne $AdrProduk) {
+        $cadangan = ''
+        if ($a.Kode -match '^\{[0-9A-Fa-f-]{36}\}$' -and $a.Kode -ne $AdrProduk -and (StatusMsi $a.Kode) -eq 5) {
+            Remove-Item -LiteralPath $dirCcc -Recurse -Force -ErrorAction SilentlyContinue   # tidak dipakai lagi
+            Tulis "   mencadangkan aplikasi Adrenalin versi lain $($a.Kode)..."
+            $cadangan = CadangkanMsi $a.Kode
+            if (-not $cadangan -and -not (Tanya '   Versi lama tidak bisa dikembalikan kalau pemasangan gagal. Tetap ganti? (y/N)' $false)) {
+                throw 'versi lama tidak diganti karena tidak bisa dicadangkan'
+            }
             Tulis "   melepas aplikasi Adrenalin versi lain $($a.Kode)..."
             $kode = Jalankan $msiexec "/x $($a.Kode) /qn /norestart REBOOT=ReallySuppress" $Kerja
             Tulis "   kode keluar: $kode"
@@ -626,9 +889,15 @@ function PasangAdrenalin {
         }
 
         # Opsi sama dengan yang dipakai installer AMD sendiri (ccc-next64.json).
-        PasangMsi $msi.FullName 'adrenalin' 'REBOOT=ReallySuppress MSIFASTINSTALL=3'
-        $a = CariAdrenalin
-        if (-not $a.Ada) { throw 'RadeonSoftware.exe tidak ditemukan setelah pemasangan.' }
+        try {
+            PasangMsi $msi.FullName 'adrenalin' 'REBOOT=ReallySuppress MSIFASTINSTALL=3'
+            $a = CariAdrenalin
+            if (-not $a.Ada) { throw 'RadeonSoftware.exe tidak ditemukan setelah pemasangan.' }
+        } catch {
+            $galat = $_.Exception.Message
+            if ($cadangan) { $galat = "$galat $(PulihkanAdrenalin $cadangan)" }
+            throw $galat
+        }
     }
 
     Tulis "   Adrenalin: $((Get-Item -LiteralPath $a.Exe).VersionInfo.FileVersion)  [$($a.Exe)]"
@@ -692,8 +961,8 @@ function PasangAdb {
     BuangAdbPalsu
     $zip = Join-Path $Kerja $AdbNama
     if (-not (AmbilOffline $AdbNama $zip $AdbHash)) {
-        if (-not $internet) {
-            Tulis '   driver USB Google dilewati: tidak ada internet dan paketnya tidak ada di folder offline (Unduh-ADB.bat)' 'DarkYellow'
+        if (-not (Terjangkau $AdbUrl)) {
+            Catat 'dilewati' 'driver USB Google tidak dipasang: server Google tidak terjangkau dan paketnya tidak ada di folder offline (Unduh-ADB.bat)'
             return
         }
         Tulis '   mengunduh driver USB resmi Google (9 MB)...'
@@ -733,12 +1002,12 @@ function Tanya([string]$pesan, [bool]$bawaan) {
 }
 
 # ---------------------------------------------------------------- mulai
-$script:PerluRestart = $false
 try { $Host.UI.RawUI.WindowTitle = "DriverSD $Versi" } catch { }
 try { Clear-Host } catch { }
 
 Write-Host '=============================================' -ForegroundColor Cyan
-if ($HanyaTools)         { Write-Host '   DriverSD - Steam Deck Tools'       -ForegroundColor Cyan }
+if ($Cek)                { Write-Host '   DriverSD - Periksa hasil pemasangan' -ForegroundColor Cyan }
+elseif ($HanyaTools)     { Write-Host '   DriverSD - Steam Deck Tools'       -ForegroundColor Cyan }
 elseif ($HanyaAdrenalin) { Write-Host '   DriverSD - AMD Software Adrenalin' -ForegroundColor Cyan }
 elseif ($HanyaAdb)       { Write-Host '   DriverSD - Driver USB Android (ADB)' -ForegroundColor Cyan }
 else                     { Write-Host '   DriverSD - Driver Windows Steam Deck LCD' -ForegroundColor Cyan }
@@ -755,8 +1024,9 @@ if (-not [Environment]::Is64BitOperatingSystem) {
     exit 1
 }
 if (([int][bool]$HanyaTools + [int][bool]$HanyaAdrenalin + [int][bool]$HanyaAdb) -gt 1 -or
-    ($HanyaTools -and $TanpaTools) -or ($HanyaAdrenalin -and $TanpaAdrenalin) -or ($HanyaAdb -and $TanpaAdb)) {
-    Write-Host 'Kombinasi opsi -Hanya... dan -Tanpa... ini tidak bisa dipakai bersamaan.' -ForegroundColor Red
+    ($HanyaTools -and $TanpaTools) -or ($HanyaAdrenalin -and $TanpaAdrenalin) -or ($HanyaAdb -and $TanpaAdb) -or
+    ($Cek -and ($HanyaTools -or $HanyaAdrenalin -or $HanyaAdb -or $TanpaTools -or $TanpaAdrenalin -or $TanpaAdb))) {
+    Write-Host 'Kombinasi opsi -Cek, -Hanya... dan -Tanpa... ini tidak bisa dipakai bersamaan.' -ForegroundColor Red
     exit 1
 }
 
@@ -781,47 +1051,93 @@ if ($model -like '*Galileo*' -or $bios -like 'F7G*') {
     if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
 }
 
+# Periksa saja: tidak memasang, mengunduh, atau menghapus apa pun.
+if ($Cek) {
+    foreach ($c in @(
+        @{ Nama = 'GPU';              Uji = { CekGpu };  Galat = 'GPU belum memakai driver AMD dari Valve.' }
+        @{ Nama = 'Wi-Fi';            Uji = { CekWifi }; Galat = 'adaptor Wi-Fi belum memakai driver Realtek.' }
+        @{ Nama = 'Pembaca kartu SD'; Uji = { CekSd };   Galat = 'pembaca kartu SD belum memakai driver BayHub.' }
+        @{ Nama = 'Steam Deck Tools'; Uji = { $k = @(ToolsKurang); if ($k.Count -gt 0) { Tulis "   tidak ada: $($k -join ', ')" 'DarkYellow' }; $k.Count -eq 0 }; Galat = 'Steam Deck Tools belum lengkap (abaikan kalau memang tidak dipasang).' }
+    )) {
+        Tulis "`n>> $($c.Nama)" 'Cyan'
+        Langkah $c.Nama {
+            if (-not (& $c.Uji)) { throw $c.Galat }
+            if ($script:PerluRestart) { throw 'perangkat belum aktif. Restart Windows kalau belum, lalu periksa lagi.' }
+        }
+    }
+    $kini = PerangkatBermasalah
+    Tulis ''
+    if ($kini.Ok -and $kini.Daftar.Count -eq 0) { Tulis 'Device Manager: tidak ada perangkat bermasalah.' 'Green' }
+    elseif ($kini.Ok) {
+        Tulis "Device Manager: $($kini.Daftar.Count) perangkat bermasalah:" 'DarkYellow'
+        foreach ($b in $kini.Daftar) { Tulis "   kode $($b.Kode): $($b.Nama)  [$($b.Id)]" 'DarkYellow' }
+    }
+    $buruk = @($script:Hasil | Where-Object { $_.Status -ne 'terpasang' })
+    if ($buruk.Count -eq 0) { Tulis 'Semua yang diperiksa normal.' 'Green' }
+    else { Tulis ('Perlu dilihat: ' + (($buruk | ForEach-Object { "$($_.Nama) ($($_.Status))" }) -join ', ')) 'Yellow' }
+    Tulis "Log: $Log"
+    if ($buruk.Count -gt 0) { exit 1 }
+    exit 0
+}
+
 $pakaiTools     = -not $TanpaTools -and -not $HanyaAdrenalin -and -not $HanyaAdb
 $pakaiAdrenalin = -not $TanpaAdrenalin -and -not $HanyaTools -and -not $HanyaAdb
 $pakaiAdb       = -not $TanpaAdb -and -not $HanyaTools -and -not $HanyaAdrenalin
 if ($HanyaTools -or $HanyaAdrenalin -or $HanyaAdb) { $Driver = @() }
 
 Tulis "Folder kerja: $Kerja"
-$internet   = AdaInternet
 $adaOffline = Test-Path -LiteralPath $Offline -PathType Container
 if ($adaOffline) { Tulis "Paket offline: $Offline" 'Green' }
-if (-not $internet) {
-    if ($adaOffline) {
-        Tulis 'Tidak ada internet: memakai paket offline saja.' 'Yellow'
-        # Paket AMD tidak ikut di DriverSD-Offline.zip; tanpa file itu, lewati saja.
-        if ($pakaiAdrenalin -and -not $HanyaAdrenalin -and -not (CariAdrenalin).Ada -and
-            -not (Test-Path -LiteralPath ([IO.Path]::Combine($Offline, $AdrNama)))) {
-            Tulis 'AMD Adrenalin dilewati karena paketnya tidak ada. Pasang nanti dengan DriverSD-Adrenalin.exe.' 'Yellow'
-            $pakaiAdrenalin = $false
-        }
-    } else {
+
+# Server yang benar-benar dibutuhkan: hanya untuk paket yang tidak ada di folder offline.
+$adr = CariAdrenalin
+$butuh = @()
+foreach ($d in $Driver) { if (-not (AdaPaket ([Uri]::UnescapeDataString($d.Zip)))) { $butuh += @{ Nama = $d.Nama; Url = "$Base/$($d.Zip)" } } }
+if ($pakaiAdb -and -not (AdaPaket $AdbNama)) { $butuh += @{ Nama = 'ADB'; Url = $AdbUrl } }
+if ($pakaiAdrenalin -and -not ($adr.Ada -and $adr.Kode -eq $AdrProduk)) {
+    if (-not (AdaPaket $AdrNama)) { $butuh += @{ Nama = 'Adrenalin'; Url = $AdrUrl } }
+    if (-not (AdaPaket (Split-Path $ZipUrl -Leaf))) { $butuh += @{ Nama = 'Adrenalin (7-Zip)'; Url = 'https://github.com/' } }
+}
+if ($pakaiTools -and -not (AdaPaket $SdtFile)) { $butuh += @{ Nama = 'Steam Deck Tools'; Url = 'https://github.com/' } }
+$putus = @($butuh | Where-Object { -not (Terjangkau $_.Url) })
+
+if ($butuh.Count -eq 0) {
+    if ($adaOffline) { Tulis 'Semua paket ada di folder offline; internet tidak dipakai.' 'Green' }
+} elseif ($putus.Count -eq $butuh.Count) {
+    if ($adaOffline) { Tulis 'Tidak ada internet: memakai paket offline saja.' 'Yellow' }
+    else {
         Tulis 'Tidak ada internet, dan folder "offline" tidak ada di sebelah program ini.' 'Red'
         Tulis 'Sambungkan internet, atau pakai DriverSD-Offline.zip (ekstrak dulu semua isinya).' 'Yellow'
         if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
     }
+} elseif ($putus.Count -gt 0) {
+    foreach ($g in @($putus | Group-Object { ([Uri]$_.Url).Host })) {
+        Tulis "Server $($g.Name) tidak terjangkau; dibutuhkan untuk: $(($g.Group | ForEach-Object { $_.Nama }) -join ', '). Yang lain tetap dilanjutkan." 'Yellow'
+    }
 }
-if ($Driver.Count -gt 0 -or $pakaiAdrenalin) {
-    # Driver: ~700 MB unduhan + hasil ekstrak + ruang installer. Adrenalin: ~660 MB
-    # unduhan + ekstrak ~450 MB + ~400 MB terpasang.
-    $perlu = 0GB; $unduhan = 0
-    if ($Driver.Count -gt 0) { $perlu += 3GB; $unduhan += 700 }
-    if ($pakaiAdrenalin)     { $perlu += 2GB; $unduhan += 660 }
-    try {
-        $huruf = (Split-Path -Qualifier $Kerja).TrimEnd(':')
-        $bebas = (Get-PSDrive -Name $huruf).Free
-        if ($bebas -lt $perlu) {
-            Tulis ('Ruang kosong di {0}: hanya {1:N1} GB, perlu minimal {2:N0} GB.' -f $huruf, ($bebas / 1GB), ($perlu / 1GB)) 'Red'
-            if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
-        }
-    } catch { }
-    if ($adaOffline) { Tulis 'Jangan tutup jendela ini sampai selesai.' 'Yellow' }
-    else { Tulis "Unduhan sekitar $unduhan MB. Jangan tutup jendela ini sampai selesai." 'Yellow' }
+# Paket AMD tidak ikut di DriverSD-Offline.zip; tanpa file itu, lewati saja.
+if ($pakaiAdrenalin -and -not $HanyaAdrenalin -and $adaOffline -and -not $adr.Ada -and -not (AdaPaket $AdrNama) -and -not (Terjangkau $AdrUrl)) {
+    Tulis 'AMD Adrenalin dilewati karena paketnya tidak ada. Pasang nanti dengan DriverSD-Adrenalin.exe.' 'Yellow'
+    $pakaiAdrenalin = $false
+    $script:Hasil += @{ Nama = 'AMD Software Adrenalin'; Status = 'dilewati'; Alasan = 'paketnya tidak ada; pasang nanti dengan DriverSD-Adrenalin.exe' }
 }
+
+# Ruang kosong (GB) termasuk hasil ekstrak sementara, dan ukuran unduhan (MB).
+$perlu = 0; $unduhan = 0
+if ($Driver.Count -gt 0) { $perlu += 3;   $unduhan += 700 }
+if ($pakaiAdrenalin)     { $perlu += 2;   $unduhan += 660 }
+if ($pakaiTools)         { $perlu += 1;   $unduhan += 100 }
+if ($pakaiAdb)           { $perlu += 0.1; $unduhan += 9 }
+$bebas = $null
+try { $bebas = (Get-PSDrive -Name (Split-Path -Qualifier $Kerja).TrimEnd(':')).Free } catch { }
+if ($null -eq $bebas) {
+    Tulis ('Ruang kosong tidak bisa dibaca. Pastikan ada minimal {0:N1} GB.' -f $perlu) 'Yellow'
+} elseif ($bebas -lt $perlu * 1GB) {
+    Tulis ('Ruang kosong di {0} hanya {1:N1} GB, perlu minimal {2:N1} GB.' -f (Split-Path -Qualifier $Kerja), ($bebas / 1GB), $perlu) 'Red'
+    if (-not (Tanya 'Tetap lanjut? (y/N)' $false)) { exit 1 }
+}
+if ($butuh.Count -gt 0 -and -not $adaOffline) { Tulis "Unduhan sekitar $unduhan MB." 'Yellow' }
+Tulis 'Jangan tutup jendela ini sampai selesai.' 'Yellow'
 if ($Driver.Count -gt 0) {
     Tulis 'Semua driver dipasang senyap. Layar bisa berkedip/hitam sebentar saat driver APU dipasang.' 'Yellow'
 }
@@ -830,53 +1146,75 @@ if ($pakaiTools) {
     Tulis 'Untuk game online ber-anti-cheat: matikan fitur kernel di aplikasinya (lihat README).' 'Yellow'
 }
 
-$gagal = @()
+$awal = PerangkatBermasalah
 $total = $Driver.Count + [int]$pakaiAdb + [int]$pakaiAdrenalin + [int]$pakaiTools
 $i = 0
 foreach ($d in $Driver) {
     $i++
     Tulis "`n>> [$i/$total] $($d.Nama)" 'Cyan'
-    try { Pasang $d $i; Tulis '   selesai' 'Green' }
-    catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += $d.Nama }
+    Langkah $d.Nama { Pasang $d $i }
 }
 
 if ($pakaiAdb) {
     $i++
     Tulis "`n>> [$i/$total] Driver USB Android (ADB)" 'Cyan'
-    try { PasangAdb; Tulis '   selesai' 'Green' }
-    catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += 'Driver USB Android (ADB)' }
+    Langkah 'Driver USB Android (ADB)' { PasangAdb }
 }
 
 if ($pakaiAdrenalin) {
     $i++
     Tulis "`n>> [$i/$total] AMD Software Adrenalin 23.9.1" 'Cyan'
-    try { PasangAdrenalin; Tulis '   selesai' 'Green' }
-    catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += 'AMD Software Adrenalin' }
+    Langkah 'AMD Software Adrenalin' { PasangAdrenalin }
 }
 
 if ($pakaiTools) {
     $i++
     Tulis "`n>> [$i/$total] Steam Deck Tools (ayufan)" 'Cyan'
-    try { PasangTools; Tulis '   selesai' 'Green' }
-    catch { Tulis "   GAGAL: $($_.Exception.Message)" 'Red'; $gagal += 'Steam Deck Tools' }
+    Langkah 'Steam Deck Tools' { PasangTools }
 }
 
 Tulis "`n=============================================" 'Cyan'
-if ($gagal.Count -eq 0) {
-    Tulis 'Semua selesai terpasang.' 'Green'
+# Device Manager diperiksa dulu supaya hasilnya ikut di ringkasan.
+$masalahBaru = 0
+if ($Driver.Count -gt 0 -or $HanyaAdb) { $masalahBaru = CekPerangkat $awal }
+
+$gagal = @($script:Hasil | Where-Object { $_.Status -eq 'gagal' })
+$lewat = @($script:Hasil | Where-Object { $_.Status -eq 'dilewati' })
+$ragu  = @($script:Hasil | Where-Object { $_.Status -eq 'belum terverifikasi' })
+$tunda = @($script:Hasil | Where-Object { $_.Status -eq 'perlu restart' })
+Tulis 'Ringkasan:' 'Cyan'
+foreach ($h in $script:Hasil) {
+    $warna = 'Green'
+    if ($h.Status -eq 'gagal') { $warna = 'Red' } elseif ($h.Status -notin 'terpasang', 'perlu restart') { $warna = 'Yellow' }
+    $ket = ''; if ($h.Alasan) { $ket = " - $($h.Alasan)" }
+    Tulis "   $($h.Nama): $($h.Status)$ket" $warna
+}
+
+if ($gagal.Count -gt 0) {
+    Tulis ('Gagal: ' + (($gagal | ForEach-Object { $_.Nama }) -join ', ') + '. Jalankan ulang untuk mencoba lagi (file yang sudah lengkap tidak diunduh ulang).') 'Red'
+} else {
+    if ($lewat.Count -gt 0 -or $ragu.Count -gt 0) { Tulis 'Selesai tanpa kegagalan, tapi belum semuanya terpasang atau terverifikasi (lihat ringkasan).' 'Yellow' }
+    elseif ($masalahBaru -ne 0) { Tulis 'Semua langkah selesai, tapi Device Manager perlu dilihat lagi sesudah restart.' 'Yellow' }
+    elseif ($tunda.Count -gt 0) { Tulis 'Semua selesai terpasang. Restart Windows untuk mengaktifkannya.' 'Green' }
+    else { Tulis 'Semua selesai terpasang.' 'Green' }
     # Bersihkan file unduhan dan hasil ekstrak; semua file log tetap disimpan.
     Get-ChildItem -LiteralPath $Kerja -Force |
         Where-Object { $_.PSIsContainer -or $_.Extension -ine '.log' } |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-} else {
-    Tulis ('Gagal: ' + ($gagal -join ', ') + '. Jalankan ulang untuk mencoba lagi (file yang sudah lengkap tidak diunduh ulang).') 'Red'
 }
-if ($Driver.Count -gt 0 -or $HanyaAdb) { CekPerangkat }
+if ($Driver.Count -gt 0) { Tulis 'Sesudah restart, hasilnya bisa diperiksa dengan: DriverSD.exe -Cek' }
 Tulis "Log: $Log"
 
-if (-not $TanpaRestart -and ($Driver.Count -gt 0 -or $script:PerluRestart)) {
-    if (Tanya "`nRestart sekarang agar driver aktif? (Y/n)" $true) { Restart-Computer -Force }
+if ($script:Macet) {
+    Tulis 'Masih ada installer yang berjalan. Jangan restart sebelum installer itu selesai.' 'Yellow'
+} elseif (-not $TanpaRestart -and ($Driver.Count -gt 0 -or $script:PerluRestart)) {
+    # Enter saja = tidak, dan tanpa -Force: pekerjaan yang belum disimpan tidak boleh hilang.
+    if (Tanya "`nSimpan dulu pekerjaan yang terbuka. Restart Windows sekarang? (y/N)" $false) {
+        try { Restart-Computer }
+        catch { Tulis "Windows tidak bisa direstart otomatis: $($_.Exception.Message) Restart lewat Start Menu." 'Yellow' }
+    } else { Tulis 'Jangan lupa restart Windows supaya driver aktif.' 'Yellow' }
 }
 
-if ($gagal.Count -gt 0) { exit 1 }
+# Gagal juga kalau satu-satunya komponen yang diminta ternyata tidak terpasang.
+if ($gagal.Count -gt 0 -or $script:Macet -or ($lewat.Count -gt 0 -and $total -eq 1)) { exit 1 }
 exit 0

@@ -199,8 +199,13 @@ jobs:
           if (-not (Test-Path "$env:ProgramFiles\AMD\CNext\CNext\RadeonSoftware.exe")) { throw 'RadeonSoftware.exe tidak ada' }
           $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
           $log = $log.Substring($log.LastIndexOf('--- mulai'))
-          if ($log -notmatch 'Tidak ada internet: memakai paket offline saja') { throw 'mode offline tidak aktif' }
+          if ($log -notmatch 'Semua paket ada di folder offline; internet tidak dipakai') { throw 'mode offline tidak aktif' }
           if ($log -match 'mengunduh') { throw 'masih mengunduh padahal offline' }
+
+      # Kegagalan disimulasikan: versi lama harus dikembalikan, bukan hilang.
+      - name: Ganti Adrenalin versi lain (gagal lalu dipulihkan, kemudian berhasil)
+        timeout-minutes: 20
+        run: .\.github\uji\ganti-adrenalin.ps1
 
       - name: Log
         if: always()
@@ -224,6 +229,10 @@ jobs:
           sparse-checkout: |
             /*
             !/driver/
+
+      - name: Uji fungsi dengan keadaan yang disimulasikan
+        timeout-minutes: 5
+        run: .\.github\uji\uji-fungsi.ps1
 
       - name: Hapus perangkat palsu dan pasang driver Google
         timeout-minutes: 5
@@ -261,6 +270,24 @@ jobs:
           $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
           $log = $log.Substring($log.LastIndexOf('--- mulai'))
           if ($log -match 'mengunduh') { throw 'masih mengunduh padahal paket offline ada' }
+
+      # Tidak terpasang tidak boleh dilaporkan selesai: statusnya "dilewati", kode keluar 1.
+      - name: ADB tanpa internet dan tanpa paket offline
+        run: |
+          Remove-Item offline -Recurse -Force
+          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+          $asli = [IO.File]::ReadAllText($hosts)
+          try {
+            Add-Content $hosts "`r`n127.0.0.1 dl.google.com"
+            ipconfig /flushdns | Out-Null
+            'y', 'y' | powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SD.ps1 -HanyaAdb -TanpaRestart
+            $kode = $LASTEXITCODE
+          } finally { [IO.File]::WriteAllText($hosts, $asli); ipconfig /flushdns | Out-Null }
+          if ($kode -ne 1) { throw "kode keluar $kode, harusnya 1" }
+          $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
+          $log = $log.Substring($log.LastIndexOf('--- mulai'))
+          if ($log -notmatch '\(ADB\): dilewati' -or $log -match 'Semua selesai terpasang') { throw 'ringkasan salah' }
+          exit 0
 
       - name: Log
         if: always()
@@ -363,16 +390,40 @@ jobs:
           } finally { [IO.File]::WriteAllText($hosts, $asli); ipconfig /flushdns | Out-Null }
           if ($p.ExitCode -ne 0) { throw "kode keluar $($p.ExitCode)" }
           $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
-          if ($log -notmatch 'Tidak ada internet: memakai paket offline saja') { throw 'mode offline tidak aktif' }
+          if ($log -notmatch 'Semua paket ada di folder offline; internet tidak dipakai') { throw 'mode offline tidak aktif' }
           if ($log -match 'mengunduh') { throw 'masih mengunduh padahal offline' }
           foreach ($a in 'FanControl', 'PowerControl', 'SteamController', 'PerformanceOverlay') {
             if (-not (Test-Path "$env:ProgramFiles\SteamDeckTools\$a.exe")) { throw "$a.exe tidak terpasang" }
           }
+          if ($log -notmatch 'aplikasi, .NET 6, VC\+\+ dan ViGEmBus lengkap') { throw 'dependensi tidak diperiksa' }
+          foreach ($n in 'VisualCpp', 'ViGEmBus', 'DotNet6') { if ($log -notmatch "kode keluar $n=") { throw "kode keluar $n tidak dicatat" } }
+
+      # Dependensinya sudah ada sekarang, jadi kode keluarnya bisa bukan 0; tetap harus lolos.
+      - name: Pasang ulang, periksa saja, lalu dependensi yang hilang
+        timeout-minutes: 10
+        run: |
+          function DriverSD([string[]]$opsi) {
+            $p = Start-Process (Join-Path $PWD 'flashdisk uji\DriverSD-Offline\DriverSD.exe') -ArgumentList $opsi -RedirectStandardInput masuk.txt -RedirectStandardOutput keluar2.txt -PassThru
+            $null = $p.Handle
+            if (-not $p.WaitForExit(240000)) { $p.Kill(); throw 'DriverSD.exe tidak selesai' }
+            $log = Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -Raw
+            @{ Kode = $p.ExitCode; Log = $log.Substring($log.LastIndexOf('--- mulai')) }
+          }
+          $h = DriverSD '-HanyaTools', '-TanpaRestart'
+          if ($h.Kode -ne 0) { throw "pasang ulang: kode keluar $($h.Kode)" }
+          # Runner tidak punya GPU dan kartu SD Steam Deck, jadi -Cek harus menjawab 1
+          $h = DriverSD '-Cek'
+          if ($h.Kode -ne 1 -or $h.Log -notmatch 'Perlu dilihat: GPU \(gagal\)' -or $h.Log -match 'Steam Deck Tools \(') { throw "-Cek salah (kode $($h.Kode))" }
+          $kunci = 'HKLM:\SYSTEM\CurrentControlSet\Services\ViGEmBus'
+          if (-not (Test-Path $kunci)) { throw 'layanan ViGEmBus tidak ada' }
+          Rename-Item $kunci 'ViGEmBus-uji'
+          try { $h = DriverSD '-Cek' } finally { Rename-Item "$kunci-uji" 'ViGEmBus' }
+          if ($h.Log -notmatch 'tidak ada: ViGEmBus') { throw 'dependensi yang hilang tidak terdeteksi' }
 
       - name: Log
         if: always()
         run: |
-          Get-Content keluar.txt -ErrorAction SilentlyContinue
+          Get-Content keluar.txt, keluar2.txt -ErrorAction SilentlyContinue
           Get-Content "$env:ProgramData\DriverSD\DriverSD.log" -ErrorAction SilentlyContinue
 
   rilis:
@@ -398,13 +449,13 @@ jobs:
 
           | File | Isi |
           |---|---|
-          | **DriverSD.exe** | Semua driver + ADB + Adrenalin + Steam Deck Tools (butuh internet) |
-          | **DriverSD-Offline.zip** | Semua driver + Steam Deck Tools, **tanpa internet** |
+          | **DriverSD.exe** | 6 driver Valve + driver Android (ADB) + Adrenalin + Steam Deck Tools (butuh internet) |
+          | **DriverSD-Offline.zip** | **Sudah di dalam:** 6 driver Valve (APU, Wi-Fi, Bluetooth, kartu SD, 2 audio) + Steam Deck Tools. **Belum di dalam:** Adrenalin dan driver Android (ADB); jalankan \`Unduh-Adrenalin.bat\` dan \`Unduh-ADB.bat\` dulu di PC berinternet |
           | **DriverSD-Tools.exe** | Steam Deck Tools saja |
           | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin saja (driver APU dari Valve harus sudah terpasang) |
           | ${SDT_FILE} | Dipakai otomatis oleh DriverSD |
 
-          Klik dua kali, setujui UAC, tunggu sampai selesai, lalu restart. Untuk versi offline, ekstrak dulu semua isi ZIP. Siapkan ruang kosong sekitar 5 GB.
+          Klik dua kali, setujui UAC, tunggu sampai selesai, lalu restart. Untuk versi offline, ekstrak dulu semua isi ZIP. Siapkan ruang kosong sekitar 6 GB. Sesudah restart, \`DriverSD.exe -Cek\` memeriksa hasilnya.
           Kalau SmartScreen muncul: **More info → Run anyway**. Kalau ada masalah, lampirkan \`C:\ProgramData\DriverSD\DriverSD.log\`.
 
           📖 [Panduan](https://github.com/cogan17/DriverSD/blob/Utama/docs/pasang.md)
@@ -417,13 +468,13 @@ jobs:
 
           | File | Contents |
           |---|---|
-          | **DriverSD.exe** | All drivers + ADB + Adrenalin + Steam Deck Tools (needs internet) |
-          | **DriverSD-Offline.zip** | All drivers + Steam Deck Tools, **no internet needed** |
+          | **DriverSD.exe** | 6 Valve drivers + Android (ADB) driver + Adrenalin + Steam Deck Tools (needs internet) |
+          | **DriverSD-Offline.zip** | **Included:** 6 Valve drivers (APU, Wi-Fi, Bluetooth, SD card, 2 audio) + Steam Deck Tools. **Not included:** Adrenalin and the Android (ADB) driver; run \`Unduh-Adrenalin.bat\` and \`Unduh-ADB.bat\` on a PC with internet first |
           | **DriverSD-Tools.exe** | Steam Deck Tools only |
           | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin only (Valve's APU driver must already be installed) |
           | ${SDT_FILE} | Used automatically by DriverSD |
 
-          Double-click, accept UAC, wait until it finishes, then restart. For the offline version, extract the whole ZIP first. Have about 5 GB of free space.
+          Double-click, accept UAC, wait until it finishes, then restart. For the offline version, extract the whole ZIP first. Have about 6 GB of free space. After the restart, \`DriverSD.exe -Cek\` checks the result.
           If SmartScreen appears: **More info → Run anyway**. If something goes wrong, attach \`C:\ProgramData\DriverSD\DriverSD.log\`.
 
           📖 [Guide](https://github.com/cogan17/DriverSD/blob/Utama/docs/pasang.en.md)

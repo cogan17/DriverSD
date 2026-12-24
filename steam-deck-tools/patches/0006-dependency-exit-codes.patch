@@ -1,0 +1,50 @@
+diff --git a/scripts/SteamDeckTools_Setup.nsi b/scripts/SteamDeckTools_Setup.nsi
+index e6be6cb..d435fbd 100644
+--- a/scripts/SteamDeckTools_Setup.nsi
++++ b/scripts/SteamDeckTools_Setup.nsi
+@@ -218,25 +218,42 @@ Section "Programs Folder Shortcut" ProgramsShortcut
+ SectionEnd
+ 
+ !ifdef USE_REDIST
++  ; DriverSD: run a bundled dependency installer and keep its exit code in
++  ; Redist\exitcodes.ini, so a failed dependency can be reported. A non-zero code
++  ; is not always a failure (1638 = a newer version is already installed), so
++  ; DriverSD also checks that the dependency is really there.
++  !macro DriverSDRunRedist NAME COMMAND
++    ClearErrors
++    ExecWait '${COMMAND}' $0
++    IfErrors 0 +2
++      StrCpy $0 "not started"
++    DetailPrint "${NAME}: exit code $0"
++    WriteINIStr "$INSTDIR\Redist\exitcodes.ini" "ExitCodes" "${NAME}" "$0"
++    StrCmp $0 "3010" +2 0
++    StrCmp $0 "1641" 0 +3
++      SetRebootFlag true
++      SetErrorLevel 3010
++  !macroend
++
+   ; DriverSD: bundled, fully silent dependencies. The upstream release uses
+   ; USE_WINGET, which fails when winget is missing and can stop at winget's
+   ; source-agreement prompt. Redist files are downloaded by the build workflow.
+   Section "Visual Studio Runtime" VisualStudioRuntime
+     SetOutPath "$INSTDIR\Redist"
+     File "Redist\vc_redist.x64.exe"
+-    ExecWait '"$INSTDIR\Redist\vc_redist.x64.exe" /install /quiet /norestart'
++    !insertmacro DriverSDRunRedist "VisualCpp" '"$INSTDIR\Redist\vc_redist.x64.exe" /install /quiet /norestart'
+   SectionEnd
+ 
+   Section "ViGEmBus Setup 1.21.442" ViGEmBus
+     SetOutPath "$INSTDIR\Redist"
+     File "Redist\ViGEmBus_1.21.442_x64_x86_arm64.exe"
+-    ExecWait '"$INSTDIR\Redist\ViGEmBus_1.21.442_x64_x86_arm64.exe" /quiet /norestart'
++    !insertmacro DriverSDRunRedist "ViGEmBus" '"$INSTDIR\Redist\ViGEmBus_1.21.442_x64_x86_arm64.exe" /quiet /norestart'
+   SectionEnd
+ 
+   Section ".NET Desktop Runtime 6.0" DotNetRuntime
+     SetOutPath "$INSTDIR\Redist"
+     File "Redist\windowsdesktop-runtime-win-x64.exe"
+-    ExecWait '"$INSTDIR\Redist\windowsdesktop-runtime-win-x64.exe" /install /quiet /norestart'
++    !insertmacro DriverSDRunRedist "DotNet6" '"$INSTDIR\Redist\windowsdesktop-runtime-win-x64.exe" /install /quiet /norestart'
+   SectionEnd
+ !endif
+ 
