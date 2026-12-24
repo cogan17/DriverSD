@@ -212,5 +212,8 @@ setiap mode senyap punya cara cadangan.
   selalu turun di profil Desktop (patch 0004). **Keduanya dikonfirmasi beres di perangkat
   oleh pemilik pada 2026-12-22.** Kalau Charge Limit suatu saat menampilkan `?`, nomor
   board ada di log PowerControl.
+- Dilaporkan pemilik 2026-12-24: baterai tertahan di 78% dengan Charge Limit 80%. Sesudah
+  dipilih 100%, naik ke 91% dalam satu jam. Jadi batasnya bekerja; selisih 2% kemungkinan
+  dari chip baterai (belum terbukti), karena aplikasi hanya menulis angka batasnya.
 - Kalau pointer turun lagi: cek dulu dengan Steam ditutup total (konfigurasi
   Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.
