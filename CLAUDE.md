@@ -218,7 +218,9 @@ setiap mode senyap punya cara cadangan.
   melainkan chip tidak mulai mengisi di dekat batas (dari 60-63% pengisian mulai normal;
   ambang pastinya belum diketahui). Jangan menambah angka batas secara tetap: bisa
   melewati 80%. Patch 0007 menaikkannya sebentar lalu mengembalikannya (logika di
-  `ChargeTopUp.cs`, diuji `.github/uji/batas-cas`); belum diuji di perangkat.
+  `ChargeTopUp.cs`, diuji `.github/uji/batas-cas`). **Dikonfirmasi pemilik 2026-12-24 di
+  perangkat**: batas 85%, baterai 85% ("sudah fix dan work"). Log-nya belum dilihat, jadi
+  belum diketahui apakah batas sempat dinaikkan atau baterai mengisi normal.
 - Kalau pointer turun lagi: cek dulu dengan Steam ditutup total (konfigurasi
   Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.
 - Driver kernel `inpoutx64` didaftarkan DLL-nya sebagai `SERVICE_AUTO_START` dan tidak pernah
