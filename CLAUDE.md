@@ -149,6 +149,8 @@ setiap mode senyap punya cara cadangan.
   sesudah restart normal (GPU 0405, Wi-Fi 8822CE 2024.0.10.137, BayHub 2.1.101.10550).
   Installer ViGEmBus memberi kode 1603 saat dipasang ulang (penyebab pasti belum
   diketahui, di runner 0); karena itu perangkat ViGEmBus sekarang dicek aktif.
+- 2026-12-24 10.38, `-Cek` pre.24 di Steam Deck pemilik: semua normal dan perangkat
+  ViGEmBus berstatus 0. Jadi kode 1603 di sana tidak berarti ViGEmBus rusak.
 - Sisa di Device Manager yang tidak punya driver di paket LCD Valve: `ACPI\VLV0100`
   dan `ACPI\PRP0001` (kode 28).
 - Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows; itu
