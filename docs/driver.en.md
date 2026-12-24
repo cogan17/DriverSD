@@ -17,7 +17,8 @@ in the order Valve recommends:
 | 5 | Audio 1/2 | `cs35l41-V1.2.1.0.zip` | `pnputil` |
 | 6 | Audio 2/2 | `NAU88L21_x64_1.0.6.0_WHQL...zip` | `pnputil` |
 
-The driver files are Valve's originals and digitally signed. Only the way they
+The driver files are Valve's originals, digitally signed, and their SHA256 is checked
+before installing. Only the way they
 are installed is custom. Copies of the original packages are in
 [driver/](../driver/README.md) (page in Indonesian).
 
