@@ -1,7 +1,7 @@
 <h1 align="center">Download DriverSD</h1>
 
 <p align="center">
-  Latest version <code>v1.0.0-pre.20</code> &nbsp;·&nbsp; Steam Deck <b>LCD</b>
+  Latest version <code>v1.0.0-pre.23</code> &nbsp;·&nbsp; Steam Deck <b>LCD</b>
 </p>
 
 <p align="center">
@@ -10,14 +10,14 @@
 
 ---
 
-<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD.exe">🌐 Download ONLINE version</a></h3>
+<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.23/DriverSD.exe">🌐 Download ONLINE version</a></h3>
 
 <p align="center">
   Small. All drivers, the Android (ADB) driver, Adrenalin and Steam Deck Tools are downloaded during setup.<br>
   The Steam Deck needs an internet connection.
 </p>
 
-<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Offline.zip">💾 Download OFFLINE version</a></h3>
+<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.23/DriverSD-Offline.zip">💾 Download OFFLINE version</a></h3>
 
 <p align="center">
   About 840 MB. Included: 6 Valve drivers (APU, Wi-Fi, Bluetooth, SD card, 2 audio) and Steam Deck Tools.<br>
@@ -27,6 +27,6 @@
 ---
 
 <p align="center">
-  Just one part: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
+  Just one part: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.23/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.23/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
   <br><a href="../README.en.md">← Front page</a> &nbsp;·&nbsp; <a href="pasang.en.md">Full guide</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">All versions</a>
 </p>
