@@ -895,7 +895,7 @@ function PasangAdrenalin {
             if (-not $a.Ada) { throw 'RadeonSoftware.exe tidak ditemukan setelah pemasangan.' }
         } catch {
             $galat = $_.Exception.Message
-            if ($cadangan) { $galat = "$galat $(PulihkanAdrenalin $cadangan)" }
+            if ($cadangan) { $galat = "$($galat.TrimEnd('.')). $(PulihkanAdrenalin $cadangan)" }
             throw $galat
         }
     }
