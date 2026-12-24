@@ -84,6 +84,14 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   Event itu tidak dipakai untuk apa pun, jadi sekarang tidak dicatat. Suspend
   dan Resume tetap dicatat dan ditangani seperti biasa.
 
+### `0006-dependency-exit-codes.patch` (NSIS)
+
+- Kode keluar installer VC++, ViGEmBus dan .NET 6 tidak pernah dibaca, jadi
+  kegagalannya tidak terlihat. Sekarang dicatat di `Redist\exitcodes.ini`, dan
+  installer mengembalikan 3010 kalau salah satunya perlu restart.
+- DriverSD lalu memastikan ketiganya benar-benar ada di Windows. Kode keluar saja
+  tidak cukup: versi lebih baru yang sudah terpasang juga memberi kode bukan 0.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

@@ -17,14 +17,26 @@
 - You need internet. There is no Wi-Fi driver yet, so use a USB-C hub with an
   Ethernet port, or USB tethering from a phone. No internet? See
   [Without internet](#without-internet).
-- About 5 GB of free space and a download of about 1.4 GB (without Adrenalin:
-  3 GB and 700 MB).
+- About 6 GB of free space and a download of about 1.5 GB (without Adrenalin:
+  4 GB and 800 MB).
 
 ## Steps
 
 1. Download **`DriverSD.exe`** from the [download page](unduh.en.md).
 2. Double-click it and accept the Administrator prompt (UAC).
-3. Wait until it finishes, then choose to restart.
+3. Wait until it finishes and read the summary (`Ringkasan`).
+4. Save your other work, type `y`, then press Enter to restart. Enter alone means
+   no restart.
+
+What the summary statuses mean:
+
+| Status | Meaning |
+|---|---|
+| `terpasang` | Installed |
+| `perlu restart` | Installed, active after a restart |
+| `belum terverifikasi` | Nothing failed, but the result could not be confirmed. Check again after a restart |
+| `dilewati` | Skipped, not installed; the reason is next to it |
+| `gagal` | Failed, run DriverSD again |
 
 The screen may flicker or go black for a moment while the APU driver installs
 (5-15 minutes). If the silent APU install fails, AMD's regular installer opens
@@ -66,7 +78,14 @@ before pre.18 show `1.0.0.0` in Properties.
 
 ## After the restart
 
-Check these one by one:
+Quick way: open Command Prompt in the EXE's folder and run this. It only checks; it does
+not install or change anything:
+
+```bat
+DriverSD.exe -Cek
+```
+
+Or check these one by one:
 
 - **GPU:** Device Manager → Display adapters shows `AMD Custom GPU 0405` without a
   warning sign.
@@ -85,7 +104,7 @@ All of these happened on a real Steam Deck LCD. Make sure you use the
 | What you see | Cause and fix |
 |---|---|
 | GPU warning sign, **code 43**, right after installing | Normal. Restart, then check again |
-| The log says `ResultCode: -3` for the SD card reader | The driver was installed before. DriverSD switches to another method by itself; check that the step ends with `selesai` (done) |
+| The log says `ResultCode: -3` for the SD card reader | The driver was installed before. DriverSD switches to another method by itself; check the "Pembaca kartu SD" (SD card reader) status in the summary |
 | SD card is not readable | Windows cannot read cards formatted by SteamOS (ext4). Otherwise, run the newest DriverSD again |
 | Charge Limit always goes back to 70% | Fixed. Run the newest `DriverSD-Tools.exe` |
 | Pointer drifts down in the Desktop profile | Fixed. Run the newest `DriverSD-Tools.exe`. If it still drifts, close Steam completely, then raise `DesktopJoystickDeadzone` in Steam Controller's Settings |
@@ -159,5 +178,6 @@ DriverSD.exe -TanpaTools        :: without Steam Deck Tools
 DriverSD.exe -TanpaAdrenalin    :: without AMD Software Adrenalin
 DriverSD.exe -TanpaAdb          :: without the Android USB driver (ADB)
 DriverSD.exe -HanyaAdb          :: Android USB driver (ADB) only
+DriverSD.exe -Cek               :: only check the installation
 DriverSD.exe -TanpaRestart      :: do not offer a restart
 ```

@@ -175,6 +175,22 @@ setiap mode senyap punya cara cadangan.
 - Hanya hapus ID `ROOT\ANDROIDUSBDEVICECLASS\*` yang bermasalah; HP asli ber-ID `USB\`.
 - Job `uji-adb` membuat perangkat palsu yang sama lalu menguji online dan offline.
 
+## Status dan ringkasan (hasil audit pre.20)
+
+- Setiap komponen dijalankan lewat `Langkah` dan berstatus `terpasang`, `perlu restart`,
+  `belum terverifikasi`, `dilewati`, atau `gagal`. Jangan pernah melaporkan selesai untuk
+  sesuatu yang dilewati atau tidak bisa dipastikan; pakai `Catat`.
+- Kode keluar 1 kalau ada yang gagal, atau satu-satunya komponen yang diminta dilewati.
+- `-Cek` hanya memeriksa (GPU, Wi-Fi, kartu SD, Steam Deck Tools); tidak boleh mengubah apa pun.
+- Installer yang melewati batas 60 menit **tidak dimatikan** (bisa merusak pemasangan
+  driver); langkah berikutnya ditahan lewat `$script:Macet`.
+- Restart: bawaannya tidak, dan tanpa `-Force`.
+- Internet dicek per server dan hanya untuk paket yang tidak ada di folder offline.
+- Adrenalin versi lain dicadangkan dari cache MSI Windows sebelum dilepas, dan dikembalikan
+  kalau penggantinya gagal.
+- Uji: `.github/uji/uji-fungsi.ps1` (keadaan simulasi, bisa dijalankan lokal dengan pwsh)
+  dan `.github/uji/ganti-adrenalin.ps1` (Windows sungguhan).
+
 ## Audit Steam Deck Tools (ayufan 0.7.4)
 
 - Semua rilis ayufan bertanda prerelease, jadi `releases/latest` tidak bisa

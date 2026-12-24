@@ -20,8 +20,8 @@
 <h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.20/DriverSD-Offline.zip">💾 Unduh versi OFFLINE</a></h3>
 
 <p align="center">
-  Sekitar 840 MB. Semua driver dan Steam Deck Tools sudah di dalam.<br>
-  Untuk Adrenalin dan driver Android (ADB), jalankan <code>Unduh-Adrenalin.bat</code> dan <code>Unduh-ADB.bat</code> dulu di PC. <a href="pasang.md#tanpa-internet">Caranya</a>
+  Sekitar 840 MB. Sudah di dalam: 6 driver Valve (APU, Wi-Fi, Bluetooth, kartu SD, 2 audio) dan Steam Deck Tools.<br>
+  Belum di dalam: Adrenalin dan driver Android (ADB). Kalau mau, jalankan <code>Unduh-Adrenalin.bat</code> dan <code>Unduh-ADB.bat</code> dulu di PC. <a href="pasang.md#tanpa-internet">Caranya</a>
 </p>
 
 ---

@@ -70,7 +70,7 @@ Remove-Item function:Start-Sleep
 $ps = (Get-Process -Id $PID).Path; $di = [IO.Path]::GetTempPath()
 Reset; Harus 'kode keluar' (Jalankan $ps '-NoProfile -Command "exit 7"' $di 1 1) 7
 Harus 'installer macet' (Status { Jalankan $ps '-NoProfile -Command "Start-Sleep 300"' $di 1 0.05 }) 'gagal'
-$macet = @(Get-Process -Name (Split-Path $ps -Leaf).Replace('.exe', '') | Where-Object { $_.Id -ne $PID } | Sort-Object StartTime)[-1]
+$macet = @(Get-Process -Name (Get-Process -Id $PID).ProcessName | Where-Object { $_.Id -ne $PID } | Sort-Object StartTime)[-1]
 Harus 'proses tidak dimatikan' ($null -ne $macet -and -not $macet.HasExited) 'True'
 if ($macet) { $macet.Kill() }
 Harus 'langkah berikutnya ditahan' (Status { throw 'tidak boleh jalan' }) 'dilewati'

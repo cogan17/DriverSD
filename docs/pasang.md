@@ -15,14 +15,26 @@
 - Perlu internet. Karena driver Wi-Fi belum ada, pakai USB-C hub dengan port
   Ethernet, atau USB tethering dari HP. Tidak ada internet? Lihat
   [Tanpa internet](#tanpa-internet).
-- Ruang kosong sekitar 5 GB, unduhan sekitar 1,4 GB (tanpa Adrenalin: 3 GB dan
-  700 MB).
+- Ruang kosong sekitar 6 GB, unduhan sekitar 1,5 GB (tanpa Adrenalin: 4 GB dan
+  800 MB).
 
 ## Langkah
 
 1. Unduh **`DriverSD.exe`** dari [halaman unduh](unduh.md).
 2. Klik dua kali dan setujui permintaan Administrator (UAC).
-3. Tunggu sampai selesai, lalu pilih restart.
+3. Tunggu sampai selesai dan baca ringkasannya.
+4. Simpan pekerjaan lain, ketik `y`, lalu Enter untuk restart. Enter saja berarti
+   tidak restart.
+
+Arti status di ringkasan:
+
+| Status | Artinya |
+|---|---|
+| `terpasang` | Beres |
+| `perlu restart` | Terpasang, aktif sesudah restart |
+| `belum terverifikasi` | Tidak ada kegagalan, tapi hasilnya tidak bisa dipastikan. Cek lagi sesudah restart |
+| `dilewati` | Tidak dipasang; alasannya tertulis di sebelahnya |
+| `gagal` | Jalankan ulang DriverSD |
 
 Layar bisa berkedip atau hitam sebentar saat driver APU dipasang (5-15 menit).
 Kalau mode senyap APU gagal, installer AMD biasa dibuka sebagai cadangan.
@@ -61,7 +73,14 @@ menampilkan `1.0.0.0` di Properties.
 
 ## Sesudah restart
 
-Periksa ini satu per satu:
+Cara cepat: buka Command Prompt di folder EXE, lalu jalankan perintah ini. Hanya
+memeriksa, tidak memasang atau mengubah apa pun:
+
+```bat
+DriverSD.exe -Cek
+```
+
+Atau periksa satu per satu:
 
 - **GPU:** di Device Manager → Display adapters tertulis `AMD Custom GPU 0405` tanpa
   tanda seru.
@@ -80,7 +99,7 @@ Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memaka
 | Yang terlihat | Penyebab dan solusi |
 |---|---|
 | GPU bertanda seru, **kode 43**, tepat sesudah pemasangan | Normal. Restart, lalu cek lagi |
-| Log menulis `ResultCode: -3` di pembaca kartu SD | Drivernya sudah pernah dipasang. DriverSD otomatis memakai cara lain; lihat apakah barisnya diakhiri `selesai` |
+| Log menulis `ResultCode: -3` di pembaca kartu SD | Drivernya sudah pernah dipasang. DriverSD otomatis memakai cara lain; lihat status "Pembaca kartu SD" di ringkasan |
 | Kartu SD tidak terbaca | Kartu berformat SteamOS (ext4) memang tidak bisa dibaca Windows. Kalau bukan itu, jalankan ulang DriverSD versi terbaru |
 | Charge Limit selalu kembali ke 70% | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru |
 | Pointer turun sendiri di profil Desktop | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru. Kalau masih, tutup Steam sepenuhnya, lalu naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
@@ -155,5 +174,6 @@ DriverSD.exe -TanpaTools        :: tanpa Steam Deck Tools
 DriverSD.exe -TanpaAdrenalin    :: tanpa AMD Software Adrenalin
 DriverSD.exe -TanpaAdb          :: tanpa driver USB Android (ADB)
 DriverSD.exe -HanyaAdb          :: driver USB Android (ADB) saja
+DriverSD.exe -Cek               :: periksa hasil pemasangan saja
 DriverSD.exe -TanpaRestart      :: jangan tawarkan restart
 ```

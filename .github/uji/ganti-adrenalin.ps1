@@ -6,7 +6,15 @@ $akar = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $baru = '{B6B275B8-B10E-45B7-ACD1-203BAEEF7364}'
 $lama = '{11111111-2222-4333-8444-555555555555}'
 $exe = "$env:ProgramFiles\AMD\CNext\CNext\RadeonSoftware.exe"
-function Panggil($objek, [string]$nama, [string]$jenis, $argumen) { $objek.GetType().InvokeMember($nama, $jenis, $null, $objek, $argumen) }
+# COM menolak nilai yang masih dibungkus PowerShell (PSObject), jadi dibuka dulu.
+function Panggil($objek, [string]$nama, [string]$jenis, [object[]]$argumen) {
+    $isi = $null
+    if ($argumen) {
+        $isi = New-Object 'object[]' $argumen.Count
+        for ($i = 0; $i -lt $argumen.Count; $i++) { $isi[$i] = $argumen[$i].PSObject.BaseObject }
+    }
+    $objek.GetType().InvokeMember($nama, $jenis, $null, $objek, $isi)
+}
 $wi = New-Object -ComObject WindowsInstaller.Installer
 function Status([string]$kode) { [int](Panggil $wi 'ProductState' 'GetProperty' @($kode)) }
 function Msi([string]$argumen) {
