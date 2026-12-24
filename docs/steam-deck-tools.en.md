@@ -43,11 +43,45 @@ build follows the same license.
 
 ## Important for online games
 
-Steam Deck Tools can use kernel memory access (`inpoutx64.dll`), which antivirus
-or **anti-cheat** software may detect (risk of a suspension or ban). Kernel
-features are off by default. Safe settings according to the author:
+Steam Deck Tools uses the `inpoutx64` kernel driver, which antivirus or
+**anti-cheat** software may detect (risk of a suspension or ban). Good to know:
 
-- Fan Control: **Use Default FAN**
-- Performance Overlay: **OSD Kernel Drivers are DISABLED**
+- Power Control uses it every time it is opened, even if nothing is changed.
+- Fan Control uses it when the fan is not set to **Default**, and Performance Overlay
+  when **OSD Kernel Drivers** is enabled.
+- Once used, the driver starts with Windows every time. Closing the apps alone does
+  not turn it off.
+
+### Turning off the kernel driver
+
+1. Right-click the **Power Control** and **Performance Overlay** icons near the clock
+   and untick **Run On Startup**. In **Fan Control**, pick the **Default** fan first,
+   then untick it as well.
+2. Close all three: right-click the icon, then **Exit**. According to the author,
+   Steam Controller is not affected.
+3. Right-click the Start button, pick **Terminal (Admin)**, then run:
+
+   ```bat
+   sc.exe delete inpoutx64
+   ```
+
+4. **Restart** Windows.
+5. Check the result:
+
+   ```bat
+   sc.exe query inpoutx64
+   ```
+
+   If it shows **1060**, the driver is gone.
+
+Do not open Power Control before playing an online game, because that installs the
+driver again. If you did, repeat steps 2 to 5.
+
+While Power Control is closed, TDP and Charge Limit cannot be changed, and charging
+exactly up to the limit does not work. **To turn it back on**, just open Power Control.
+
+These steps lower the risk but do not guarantee you will not be banned: every game has
+its own rules. They are based on the application's code and have not been tested on a
+Steam Deck yet.
 
 It is also recommended to remove SWICD, GlosSI and HidHide if they are installed.

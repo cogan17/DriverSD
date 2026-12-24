@@ -221,3 +221,7 @@ setiap mode senyap punya cara cadangan.
   `ChargeTopUp.cs`, diuji `.github/uji/batas-cas`); belum diuji di perangkat.
 - Kalau pointer turun lagi: cek dulu dengan Steam ditutup total (konfigurasi
   Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.
+- Driver kernel `inpoutx64` didaftarkan DLL-nya sebagai `SERVICE_AUTO_START` dan tidak pernah
+  dihapus, jadi menyala lagi setiap boot. Power Control memuatnya setiap dibuka
+  (`VangoghGPU.Detect`). Jangan menulis "fitur kernel tidak aktif secara bawaan"; cara
+  mematikannya ada di `docs/steam-deck-tools.md` (belum diuji di perangkat).

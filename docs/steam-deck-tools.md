@@ -42,11 +42,45 @@ mengikuti lisensi yang sama.
 
 ## Penting untuk game online
 
-Steam Deck Tools bisa memakai akses memori kernel (`inpoutx64.dll`), yang bisa
-terdeteksi antivirus atau **anti-cheat** (risiko suspend/ban). Secara bawaan
-fitur kernel tidak aktif. Pengaturan aman menurut pembuatnya:
+Steam Deck Tools memakai driver kernel `inpoutx64`, yang bisa terdeteksi antivirus
+atau **anti-cheat** (risiko suspend/ban). Yang perlu diketahui:
 
-- Fan Control: **Use Default FAN**
-- Performance Overlay: **OSD Kernel Drivers are DISABLED**
+- Power Control memakainya setiap kali dibuka, walaupun tidak ada yang diubah.
+- Fan Control memakainya kalau fan bukan **Default**, dan Performance Overlay kalau
+  **OSD Kernel Drivers** dinyalakan.
+- Begitu pernah dipakai, driver itu ikut menyala setiap Windows dinyalakan.
+  Menutup aplikasinya saja tidak mematikannya.
+
+### Mematikan driver kernel
+
+1. Klik kanan ikon **Power Control** dan **Performance Overlay** di dekat jam, lalu
+   hilangkan centang **Run On Startup**. Di **Fan Control**, pilih fan **Default**
+   dulu, lalu hilangkan juga centangnya.
+2. Tutup ketiganya: klik kanan ikonnya, lalu **Exit**. Menurut pembuatnya, Steam
+   Controller tidak terpengaruh.
+3. Klik kanan tombol Start, pilih **Terminal (Admin)**, lalu jalankan:
+
+   ```bat
+   sc.exe delete inpoutx64
+   ```
+
+4. **Restart** Windows.
+5. Periksa hasilnya:
+
+   ```bat
+   sc.exe query inpoutx64
+   ```
+
+   Kalau muncul **1060**, drivernya sudah tidak ada.
+
+Jangan membuka Power Control sebelum main game online, karena drivernya terpasang
+lagi. Kalau telanjur, ulangi langkah 2 sampai 5.
+
+Selama Power Control ditutup, TDP dan Charge Limit tidak bisa diubah, dan pengisian
+sampai tepat di batas tidak bekerja. **Untuk mengaktifkan lagi**, cukup buka Power
+Control.
+
+Langkah ini mengurangi risiko, tapi tidak menjamin bebas ban: aturan tiap game
+berbeda. Langkahnya disusun dari kode aplikasi dan belum diuji di Steam Deck.
 
 Disarankan juga melepas SWICD, GlosSI, dan HidHide kalau terpasang.
