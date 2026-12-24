@@ -73,12 +73,19 @@ menampilkan `1.0.0.0` di Properties.
 
 ## Sesudah restart
 
-Cara cepat: buka Command Prompt di folder EXE, lalu jalankan perintah ini. Hanya
-memeriksa, tidak memasang atau mengubah apa pun:
+Cara cepat (hanya memeriksa, tidak memasang atau mengubah apa pun):
+
+1. Di File Explorer, buka folder tempat `DriverSD.exe` disimpan, biasanya **Downloads**.
+2. Klik bagian kosong di kotak alamat di atas, ketik `cmd`, lalu tekan Enter. Jendela
+   hitam (Command Prompt) terbuka.
+3. Ketik perintah ini, tekan Enter, lalu setujui UAC:
 
 ```bat
 DriverSD.exe -Cek
 ```
+
+Hasilnya muncul di jendela baru. Kalau nama filenya berbeda, misalnya
+`DriverSD (1).exe`, tulis dengan tanda kutip: `"DriverSD (1).exe" -Cek`.
 
 Atau periksa satu per satu:
 
@@ -109,8 +116,8 @@ Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memaka
 
 Kalau tanda serunya tetap ada walau tidak ada HP yang dicolok, itu perangkat **palsu**
 sisa installer ADB lama. Memperbarui driver tidak akan memperbaikinya; harus dihapus.
-`DriverSD.exe` melakukannya otomatis. Untuk bagian ini saja, buka Command Prompt di
-folder EXE:
+`DriverSD.exe` melakukannya otomatis. Untuk bagian ini saja, buka Command Prompt
+([caranya](#sesudah-restart)), lalu jalankan:
 
 ```bat
 DriverSD.exe -HanyaAdb
@@ -167,7 +174,7 @@ Masih bermasalah? Lihat [Masalah dan log](masalah-dan-log.md).
 
 ## Opsi lanjutan
 
-Dari Command Prompt (EXE dan BAT menerima opsi yang sama):
+Dari Command Prompt, [caranya di sini](#sesudah-restart) (EXE dan BAT menerima opsi yang sama):
 
 ```bat
 DriverSD.exe -TanpaTools        :: tanpa Steam Deck Tools

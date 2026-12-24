@@ -78,12 +78,19 @@ before pre.18 show `1.0.0.0` in Properties.
 
 ## After the restart
 
-Quick way: open Command Prompt in the EXE's folder and run this. It only checks; it does
-not install or change anything:
+Quick way (it only checks; it does not install or change anything):
+
+1. In File Explorer, open the folder where `DriverSD.exe` is saved, usually **Downloads**.
+2. Click an empty part of the address bar at the top, type `cmd`, then press Enter. A
+   black window (Command Prompt) opens.
+3. Type this command, press Enter, then accept UAC:
 
 ```bat
 DriverSD.exe -Cek
 ```
+
+The result appears in a new window. If the file has another name, such as
+`DriverSD (1).exe`, put it in quotes: `"DriverSD (1).exe" -Cek`.
 
 Or check these one by one:
 
@@ -114,7 +121,8 @@ All of these happened on a real Steam Deck LCD. Make sure you use the
 
 If the warning stays even with no phone connected, it is a **fake** device left by an old
 ADB installer. Updating the driver will not fix it; it has to be removed. `DriverSD.exe`
-does this automatically. To run only this part, open Command Prompt in the EXE's folder:
+does this automatically. To run only this part, open Command Prompt
+([how to](#after-the-restart)) and run:
 
 ```bat
 DriverSD.exe -HanyaAdb
