@@ -114,7 +114,7 @@ All of these happened on a real Steam Deck LCD. Make sure you use the
 | The log says `ResultCode: -3` for the SD card reader | The driver was installed before. DriverSD switches to another method by itself; check the "Pembaca kartu SD" (SD card reader) status in the summary |
 | SD card is not readable | Windows cannot read cards formatted by SteamOS (ext4). Otherwise, run the newest DriverSD again |
 | Charge Limit always goes back to 70% | Fixed. Run the newest `DriverSD-Tools.exe` |
-| Plugged in, but the battery stops charging | Check Charge Limit. Charging can stop slightly below the limit, for example 78% with an 80% limit. Pick 100% to charge fully |
+| Plugged in, but the battery does not charge | Check Charge Limit. If you plug in when the battery is already near the limit, for example 78% with an 80% limit, charging may not start. Pick 100% to charge fully |
 | Pointer drifts down in the Desktop profile | Fixed. Run the newest `DriverSD-Tools.exe`. If it still drifts, close Steam completely, then raise `DesktopJoystickDeadzone` in Steam Controller's Settings |
 | Steam Controller log is several MB | Fixed. Old logs in `Documents\SteamDeckTools\Logs` are safe to delete |
 

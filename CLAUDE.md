@@ -213,7 +213,9 @@ setiap mode senyap punya cara cadangan.
   oleh pemilik pada 2026-12-22.** Kalau Charge Limit suatu saat menampilkan `?`, nomor
   board ada di log PowerControl.
 - Dilaporkan pemilik 2026-12-24: baterai tertahan di 78% dengan Charge Limit 80%. Sesudah
-  dipilih 100%, naik ke 91% dalam satu jam. Jadi batasnya bekerja; selisih 2% kemungkinan
-  dari chip baterai (belum terbukti), karena aplikasi hanya menulis angka batasnya.
+  dipilih 100%, naik ke 91% dalam satu jam. Laporan `powercfg /batteryreport`: baterai turun
+  dari 82%, dicolok di 78%, lalu diam hampir 4 jam. Jadi bukan berhenti 2% terlalu awal,
+  melainkan chip tidak mulai mengisi di dekat batas (dari 60-63% pengisian mulai normal;
+  ambang pastinya belum diketahui). Jangan menambah angka batas: bisa melewati 80%.
 - Kalau pointer turun lagi: cek dulu dengan Steam ditutup total (konfigurasi
   Desktop milik Steam juga menggerakkan pointer), baru kemungkinan lain.
