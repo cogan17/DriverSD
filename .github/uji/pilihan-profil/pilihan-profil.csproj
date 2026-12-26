@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Sumber)/SteamController/Context.cs" />
+    <Compile Include="$(Sumber)/SteamController/Managers/Manager.cs" />
+    <Compile Include="$(Sumber)/SteamController/Managers/ProfileSwitcher.cs" />
+  </ItemGroup>
+</Project>

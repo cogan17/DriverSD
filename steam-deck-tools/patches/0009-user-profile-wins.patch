@@ -1,0 +1,114 @@
+diff --git a/SteamController/Context.cs b/SteamController/Context.cs
+index 88c11ec..919339b 100644
+--- a/SteamController/Context.cs
++++ b/SteamController/Context.cs
+@@ -192,6 +192,22 @@ namespace SteamController
+             }
+         }
+ 
++        // DriverSD: the user picked the Desktop profile, so games do not switch it
++        // to a controller until the user picks another profile
++        public bool StayOnDesktop { get; private set; }
++
++        // DriverSD: call after the user (not game detection) has changed the profile
++        public void UserPicked()
++        {
++            lock (this)
++            {
++                var stay = Profiles[selectedProfile].IsDesktop;
++                if (stay != StayOnDesktop)
++                    TraceLine("Context: Picked by user: {0}. Stay on desktop: {1}", Profiles[selectedProfile].Name, stay);
++                StayOnDesktop = stay;
++            }
++        }
++
+         public bool SelectNext()
+         {
+             lock (this)
+diff --git a/SteamController/Controller.cs b/SteamController/Controller.cs
+index 394e5c0..6cf7501 100644
+--- a/SteamController/Controller.cs
++++ b/SteamController/Controller.cs
+@@ -115,7 +115,11 @@ namespace SteamController
+                     continue;
+ 
+                 var profileItem = new ToolStripMenuItem(profile.Name);
+-                profileItem.Click += delegate { context.SelectProfile(profile.Name); };
++                profileItem.Click += delegate
++                {
++                    if (context.SelectProfile(profile.Name))
++                        context.UserPicked();
++                };
+                 contextMenu.Opening += delegate
+                 {
+                     profileItem.Checked = context.CurrentProfile == profile;
+diff --git a/SteamController/Managers/ProfileSwitcher.cs b/SteamController/Managers/ProfileSwitcher.cs
+index 26e6d3c..3f273cb 100644
+--- a/SteamController/Managers/ProfileSwitcher.cs
++++ b/SteamController/Managers/ProfileSwitcher.cs
+@@ -12,6 +12,13 @@ namespace SteamController.Managers
+             if (wasState.Equals(context.State))
+                 return;
+ 
++            // DriverSD: what the user has set wins over game detection
++            if (!Settings.Default.AutoSwitchProfile || context.StayOnDesktop)
++            {
++                wasState = context.State;
++                return;
++            }
++
+             if (context.State.IsActive)
+                 context.SelectController();
+             else
+diff --git a/SteamController/Managers/SharedDataManager.cs b/SteamController/Managers/SharedDataManager.cs
+index fb0326e..fb81264 100644
+--- a/SteamController/Managers/SharedDataManager.cs
++++ b/SteamController/Managers/SharedDataManager.cs
+@@ -10,7 +10,8 @@ namespace SteamController.Managers
+         {
+             if (sharedData.GetValue(out var value) && value.DesiredProfile != "")
+             {
+-                context.SelectProfile(value.DesiredProfile);
++                if (context.SelectProfile(value.DesiredProfile))
++                    context.UserPicked();
+             }
+ 
+             sharedData.SetValue(new SteamControllerSetting()
+diff --git a/SteamController/Profiles/Default/ShortcutsProfile.cs b/SteamController/Profiles/Default/ShortcutsProfile.cs
+index ea82d20..636312e 100644
+--- a/SteamController/Profiles/Default/ShortcutsProfile.cs
++++ b/SteamController/Profiles/Default/ShortcutsProfile.cs
+@@ -26,11 +26,13 @@ namespace SteamController.Profiles.Default
+             {
+                 if (!c.SelectNext())
+                     c.BackToDefault();
++                c.UserPicked();
+                 return Status.Done;
+             }
+             else if (c.Steam.BtnOptions.HoldChain(HoldToSwitchDesktop, ShortcutConsumed, "SwitchToDesktop"))
+             {
+                 c.BackToDefault();
++                c.UserPicked();
+                 return Status.Done;
+             }
+ 
+diff --git a/SteamController/Settings.cs b/SteamController/Settings.cs
+index 3aa6427..a82d889 100644
+--- a/SteamController/Settings.cs
++++ b/SteamController/Settings.cs
+@@ -57,6 +57,15 @@ namespace SteamController
+             set { Set("DefaultProfile", value); }
+         }
+ 
++        // DriverSD: can be turned off, so that only the user changes the profile
++        [Description("Switch between DefaultProfile and the controller profile automatically when a game starts or ends. If disabled only you change the profile.")]
++        [Browsable(true)]
++        public bool AutoSwitchProfile
++        {
++            get { return Get<bool>("AutoSwitchProfile", true); }
++            set { Set("AutoSwitchProfile", value); }
++        }
++
+         public enum ScrollMode : int
+         {
+             DownScrollUp = -1,

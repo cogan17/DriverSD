@@ -29,6 +29,9 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](../steam-deck
   (`DesktopJoystickDeadzone`).
 - **Tombol gamepad tidak lagi tersangkut** saat pindah dari profil X360 ke Desktop
   dengan `KeepX360AlwaysConnected` menyala.
+- **Profil pilihanmu tidak ditimpa.** Kalau kamu memilih Desktop, game yang dibuka
+  tidak memindahkannya ke X360. Untuk mematikan perpindahan otomatis sepenuhnya,
+  ubah `AutoSwitchProfile` menjadi `False` di Settings Steam Controller.
 - **Log Steam Controller tidak lagi membengkak.** Perubahan status baterai yang
   muncul beberapa kali per detik tidak dicatat lagi.
 - **Dependensi tidak lagi lewat `winget`.** .NET 6, Visual C++ dan ViGEmBus

@@ -106,6 +106,9 @@ jobs:
           # Tombol gamepad tiruan dilepas saat pindah profil (patch 0008)
           dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/gamepad-lepas"
           if ($LASTEXITCODE -ne 0) { throw 'uji lepas gamepad gagal' }
+          # Profil pilihan pengguna tidak ditimpa deteksi game (patch 0009)
+          dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/pilihan-profil"
+          if ($LASTEXITCODE -ne 0) { throw 'uji pilihan profil gagal' }
           Remove-Item Env:Sumber
           foreach ($a in 'FanControl', 'PerformanceOverlay', 'PowerControl', 'SteamController', 'Updater') {
             if (-not (Test-Path "SteamDeckTools-$env:SDT_TAG/$a.exe")) { throw "$a.exe tidak ada di hasil build" }

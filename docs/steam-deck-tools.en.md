@@ -30,6 +30,9 @@ Fixes in the custom build (details in
   (`DesktopJoystickDeadzone`).
 - **Gamepad buttons no longer get stuck** when switching from the X360 profile to Desktop
   with `KeepX360AlwaysConnected` turned on.
+- **The profile you pick is kept.** If you pick Desktop, starting a game does not switch
+  it to X360. To turn off automatic switching completely, set `AutoSwitchProfile` to
+  `False` in Steam Controller's Settings.
 - **The Steam Controller log no longer balloons.** Battery status changes, which can
   arrive several times per second, are not logged any more.
 - **Dependencies no longer go through `winget`.** .NET 6, Visual C++ and ViGEmBus

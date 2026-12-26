@@ -232,3 +232,8 @@ setiap mode senyap punya cara cadangan.
   `KeepX360AlwaysConnected` menyala (bawaannya mati). Laporan terakhir gamepad tidak pernah
   dilepas saat pindah profil; diperbaiki di patch 0008 (uji: `.github/uji/gamepad-lepas`).
   Dugaan kuat penyebab kedipannya, belum dikonfirmasi di perangkat.
+  Foto Settings pemilik: `KeepX360AlwaysConnected` dan `DetectRTSSForeground` memang `True`.
+- Permintaan pemilik 2026-12-26: "Harusnya yg menang driver atau alat settingnya". Pilihan
+  pengguna harus menang atas deteksi otomatis: patch 0009 (`StayOnDesktop`, `AutoSwitchProfile`;
+  uji: `.github/uji/pilihan-profil`). Setiap jalur baru yang mengganti profil atas kemauan
+  pengguna harus memanggil `UserPicked()`. Belum diuji di perangkat.

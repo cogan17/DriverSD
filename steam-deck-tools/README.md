@@ -112,6 +112,15 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   yang ditahan untuk pindah profil: game melihatnya tertekan terus.
 - Sekarang satu laporan kosong dikirim saat profil berhenti memakai gamepad.
 
+### `0009-user-profile-wins.patch` (Steam Controller)
+
+- Profil Desktop yang dipilih pengguna (menu, Power Control, atau tahan OPTIONS)
+  tidak lagi diganti ke X360 oleh deteksi game. Berlaku sampai pengguna memilih
+  profil lain atau aplikasi dibuka ulang.
+- Pengaturan baru `AutoSwitchProfile` (bawaan `True`). Kalau `False`, profil tidak
+  pernah berpindah sendiri: aplikasi mulai dari `DefaultProfile` dan hanya pengguna
+  yang mengubahnya.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,
