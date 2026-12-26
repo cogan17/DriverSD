@@ -1,7 +1,7 @@
 <h1 align="center">Unduh DriverSD</h1>
 
 <p align="center">
-  Versi terbaru <code>v1.0.0-pre.26</code> &nbsp;·&nbsp; Steam Deck <b>LCD</b>
+  Versi terbaru <code>v1.0.0-pre.27</code> &nbsp;·&nbsp; Steam Deck <b>LCD</b>
 </p>
 
 <p align="center">
@@ -10,14 +10,14 @@
 
 ---
 
-<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.26/DriverSD.exe">🌐 Unduh versi ONLINE</a></h3>
+<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.27/DriverSD.exe">🌐 Unduh versi ONLINE</a></h3>
 
 <p align="center">
   Kecil. Semua driver, driver Android (ADB), Adrenalin, dan Steam Deck Tools diunduh saat dipasang.<br>
   Steam Deck harus tersambung internet.
 </p>
 
-<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.26/DriverSD-Offline.zip">💾 Unduh versi OFFLINE</a></h3>
+<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.27/DriverSD-Offline.zip">💾 Unduh versi OFFLINE</a></h3>
 
 <p align="center">
   Sekitar 840 MB. Sudah di dalam: 6 driver Valve (APU, Wi-Fi, Bluetooth, kartu SD, 2 audio) dan Steam Deck Tools.<br>
@@ -27,6 +27,6 @@
 ---
 
 <p align="center">
-  Hanya satu bagian: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.26/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.26/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
+  Hanya satu bagian: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.27/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.27/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
   <br><a href="../README.md">← Halaman depan</a> &nbsp;·&nbsp; <a href="pasang.md">Panduan lengkap</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">Semua versi</a>
 </p>
