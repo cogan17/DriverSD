@@ -28,6 +28,8 @@ Fixes in the custom build (details in
 - **The pointer is less prone to moving by itself in the Desktop profile.** The
   stick deadzone is larger and can be changed in Steam Controller's Settings
   (`DesktopJoystickDeadzone`).
+- **Gamepad buttons no longer get stuck** when switching from the X360 profile to Desktop
+  with `KeepX360AlwaysConnected` turned on.
 - **The Steam Controller log no longer balloons.** Battery status changes, which can
   arrive several times per second, are not logged any more.
 - **Dependencies no longer go through `winget`.** .NET 6, Visual C++ and ViGEmBus

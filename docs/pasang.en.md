@@ -116,6 +116,7 @@ All of these happened on a real Steam Deck LCD. Make sure you use the
 | Charge Limit always goes back to 70% | Fixed. Run the newest `DriverSD-Tools.exe` |
 | Plugged in, but the battery does not charge | Check Charge Limit. If you plug in when the battery is already near the limit, for example 78% with an 80% limit, the battery chip does not start charging. Fixed after pre.24: run the newest `DriverSD-Tools.exe`, pick the limit once more, then wait a few minutes |
 | Pointer drifts down in the Desktop profile | Fixed. Run the newest `DriverSD-Tools.exe`. If it still drifts, close Steam completely, then raise `DesktopJoystickDeadzone` in Steam Controller's Settings |
+| A/B/X/Y button prompts flicker in a game although the profile is Desktop | In Steam Controller's Settings, set `KeepX360AlwaysConnected` to `False`, then reopen the game. The stuck button is fixed after pre.25 |
 | Steam Controller log is several MB | Fixed. Old logs in `Documents\SteamDeckTools\Logs` are safe to delete |
 
 ### "Android Phone" has a warning sign

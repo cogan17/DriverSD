@@ -227,3 +227,8 @@ setiap mode senyap punya cara cadangan.
   dihapus, jadi menyala lagi setiap boot. Power Control memuatnya setiap dibuka
   (`VangoghGPU.Detect`). Jangan menulis "fitur kernel tidak aktif secara bawaan"; cara
   mematikannya ada di `docs/steam-deck-tools.md` (belum diuji di perangkat).
+- Dilaporkan pemilik 2026-12-26: di Coral Island tulisan A/B/X/Y berkedip padahal profil Desktop.
+  Log SteamController hanya berisi `Connected X360 Controller`, tanpa `Disconnected`: artinya
+  `KeepX360AlwaysConnected` menyala (bawaannya mati). Laporan terakhir gamepad tidak pernah
+  dilepas saat pindah profil; diperbaiki di patch 0008 (uji: `.github/uji/gamepad-lepas`).
+  Dugaan kuat penyebab kedipannya, belum dikonfirmasi di perangkat.

@@ -105,6 +105,13 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   dilakukan kalau batas di chip sudah diubah program lain.
 - Setiap langkah dicatat di log Power Control (`ChargeLimit: ...`).
 
+### `0008-release-x360-buttons.patch` (Steam Controller)
+
+- Kalau `KeepX360AlwaysConnected` dinyalakan, gamepad Xbox tiruan tetap tersambung
+  di profil Desktop, tapi tombol terakhir tidak pernah dilepas. Contohnya OPTIONS
+  yang ditahan untuk pindah profil: game melihatnya tertekan terus.
+- Sekarang satu laporan kosong dikirim saat profil berhenti memakai gamepad.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

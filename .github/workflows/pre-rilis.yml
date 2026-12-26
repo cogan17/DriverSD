@@ -103,6 +103,9 @@ jobs:
           $env:Sumber = $PWD.Path
           dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/batas-cas"
           if ($LASTEXITCODE -ne 0) { throw 'uji batas cas gagal' }
+          # Tombol gamepad tiruan dilepas saat pindah profil (patch 0008)
+          dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/gamepad-lepas"
+          if ($LASTEXITCODE -ne 0) { throw 'uji lepas gamepad gagal' }
           Remove-Item Env:Sumber
           foreach ($a in 'FanControl', 'PerformanceOverlay', 'PowerControl', 'SteamController', 'Updater') {
             if (-not (Test-Path "SteamDeckTools-$env:SDT_TAG/$a.exe")) { throw "$a.exe tidak ada di hasil build" }

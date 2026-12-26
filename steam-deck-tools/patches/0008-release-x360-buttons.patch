@@ -1,0 +1,29 @@
+diff --git a/SteamController/Devices/Xbox360Controller.cs b/SteamController/Devices/Xbox360Controller.cs
+index a097315..8996e26 100644
+--- a/SteamController/Devices/Xbox360Controller.cs
++++ b/SteamController/Devices/Xbox360Controller.cs
+@@ -16,6 +16,7 @@ namespace SteamController.Devices
+         private IXbox360Controller? device;
+         private bool isConnected;
+         private bool submitReport;
++        private bool releaseReport;
+         private Dictionary<Xbox360Button, DateTime> lastPressed = new Dictionary<Xbox360Button, DateTime>();
+         private Dictionary<Xbox360Button, DateTime> pressed = new Dictionary<Xbox360Button, DateTime>();
+ 
+@@ -169,11 +170,15 @@ namespace SteamController.Devices
+ 
+             UpdateMinimumPressedTime();
+ 
+-            if (isConnected && submitReport)
++            // DriverSD: when a profile stops using a controller that stays connected
++            // (KeepX360AlwaysConnected), send one empty report. Otherwise games see the
++            // last buttons (like the held OPTIONS that switches profile) as still pressed.
++            if (isConnected && (submitReport || releaseReport))
+             {
+                 try
+                 {
+                     device?.SubmitReport();
++                    releaseReport = submitReport;
+                 }
+                 catch (VigemInvalidTargetException)
+                 {

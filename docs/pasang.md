@@ -111,6 +111,7 @@ Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memaka
 | Charge Limit selalu kembali ke 70% | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru |
 | Charger dicolok tapi baterai tidak naik | Cek Charge Limit. Kalau charger dicolok saat baterai sudah dekat batasnya, misalnya 78% pada batas 80%, chip baterai tidak mulai mengisi. Diperbaiki sesudah pre.24: pasang `DriverSD-Tools.exe` terbaru, pilih batasnya sekali lagi, lalu tunggu beberapa menit |
 | Pointer turun sendiri di profil Desktop | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru. Kalau masih, tutup Steam sepenuhnya, lalu naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
+| Tulisan tombol A/B/X/Y di game berkedip padahal profilnya Desktop | Di Settings Steam Controller, ubah `KeepX360AlwaysConnected` menjadi `False`, lalu buka ulang gamenya. Tombol yang tersangkut diperbaiki sesudah pre.25 |
 | Log Steam Controller berukuran beberapa MB | Sudah diperbaiki. Log lama di `Documents\SteamDeckTools\Logs` aman dihapus |
 
 ### "Android Phone" bertanda seru
