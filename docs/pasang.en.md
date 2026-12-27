@@ -119,7 +119,7 @@ All of these happened on a real Steam Deck LCD. Make sure you use the
 | A/B/X/Y button prompts flicker in a game although the profile is Desktop | In Steam Controller's Settings, set `KeepX360AlwaysConnected` to `False`, then reopen the game. The stuck button is fixed after pre.25 |
 | The Desktop profile switches to X360 by itself when a game starts | Run the newest `DriverSD-Tools.exe` (after pre.26), then set `AutoSwitchProfile` to `False` in Steam Controller's Settings |
 | Windows is very slow after closing a game | TDP dropped to 3W. Pick Power Control → TDP → 15W. Fixed after pre.27 |
-| FPS and battery do not show in a game | Open RivaTuner Statistics Server (RTSS) and make sure **Show On-Screen Display** is ON. If it still does not show, close RTSS and Performance Overlay, then open RTSS first and Performance Overlay second |
+| FPS and battery do not show in a game | Since the Steam update of 16 December 2026, the Steam overlay conflicts with RivaTuner Statistics Server (RTSS) in DirectX 11 games. Run the latest `DriverSD-Tools.exe` and restart; RTSS is adjusted automatically. If it still does not show, open RTSS and make sure **Show On-Screen Display** is ON and **Stealth mode** is OFF, or turn off the Steam overlay for that game (**Properties** → **General**) |
 | Steam Controller log is several MB | Fixed. Old logs in `Documents\SteamDeckTools\Logs` are safe to delete |
 
 ### "Android Phone" has a warning sign

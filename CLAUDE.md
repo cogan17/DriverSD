@@ -244,5 +244,9 @@ setiap mode senyap punya cara cadangan.
   Bug asli ayufan, diperbaiki di patch 0010 (uji: `.github/uji/tdp-kembali`).
 - Dilaporkan pemilik 2026-12-27: overlay FPS/baterai tidak muncul di Coral Island. RTSS berjalan dan
   mengenali gamenya (`New Process: ProjectCoral-Win64-Shipping` berasal dari RTSS), overlay-nya
-  menyala. Penyebab belum diketahui; patch 0011 menambah log `PerformanceOverlay_*.log`
-  (`written`, `flags` bit 1 = OSD terlihat, `EnableOSD`).
+  menyala. Patch 0011 menambah log `PerformanceOverlay_*.log` (`written`, `flags` bit 1 = OSD
+  terlihat, `EnableOSD`). **Penyebabnya overlay Steam** (pembaruan 16 Desember, game D3D11):
+  dibuktikan pemilik 2026-12-27, overlay muncul lagi sesudah overlay Steam dimatikan untuk game itu.
+  `AturRtss` mematikan `[RendererDirect3D10]` di `ProfileTemplates\Global` RTSS (saran pembuat RTSS)
+  supaya keduanya bisa menyala; ini **belum** dikonfirmasi di perangkat.
+  RTSS tidak dibawa installer kita; hanya disesuaikan kalau sudah terpasang.

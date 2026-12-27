@@ -658,6 +658,42 @@ function PastikanTools {
     Tulis '   aplikasi, .NET 6, VC++ dan ViGEmBus terpasang'
 }
 
+# Folder pemasangan RTSS (penampil overlay FPS), atau kosong kalau tidak terpasang.
+function FolderRtss {
+    foreach ($k in 'HKLM:\SOFTWARE\WOW6432Node\Unwinder\RTSS', 'HKLM:\SOFTWARE\Unwinder\RTSS') {
+        $f = [string](Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue).InstallDir
+        if ($f -and (Test-Path -LiteralPath $f -PathType Container)) { return $f }
+    }
+    return ''
+}
+
+# Sejak pembaruan Steam 16 Desember 2026, overlay Steam membuat perangkat Direct3D 10
+# tiruan di game Direct3D 11. RTSS lalu salah memilih penampil dan overlay FPS hilang.
+# Solusi pembuat RTSS: penampil Direct3D 10 dimatikan di ProfileTemplates\Global.
+# File asli disimpan sebagai Global.driversd.bak. Tidak pernah menggagalkan pemasangan.
+function AturRtss {
+    $folder = FolderRtss
+    if (-not $folder) { Tulis '   RTSS tidak terpasang; overlay FPS butuh RTSS'; return }
+    $file = [IO.Path]::Combine($folder, 'ProfileTemplates', 'Global')
+    try {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "$file tidak ada" }
+        # Latin-1 mempertahankan setiap byte, jadi hanya satu angka yang berubah.
+        $kode = [Text.Encoding]::GetEncoding(28591)
+        $lama = $kode.GetString([IO.File]::ReadAllBytes($file))
+        $pola = [regex]'(?m)^(\[RendererDirect3D10\](?:.*\n(?!\[))*?Enable[ \t]*=[ \t]*)([01])(?=[ \t]*\r?$)'
+        $cocok = $pola.Match($lama)
+        if (-not $cocok.Success) { throw 'setelan Direct3D 10 tidak ditemukan' }
+        if ($cocok.Groups[2].Value -eq '0') { Tulis '   RTSS: sudah cocok dengan overlay Steam'; return }
+        $cadangan = "$file.driversd.bak"
+        if (-not (Test-Path -LiteralPath $cadangan)) { Copy-Item -LiteralPath $file -Destination $cadangan -ErrorAction Stop }
+        [IO.File]::WriteAllBytes($file, $kode.GetBytes($pola.Replace($lama, '${1}0', 1)))
+        Tulis '   RTSS: disesuaikan dengan overlay Steam, aktif sesudah restart'
+        $script:PerluRestart = $true
+    } catch {
+        Catat 'belum terverifikasi' "RTSS tidak bisa disesuaikan dengan overlay Steam: $($_.Exception.Message)"
+    }
+}
+
 function PasangTools {
     if ($SdtTag -notlike '__*' -and $SdtFile -notlike '__*' -and $SdtHash -match '^[0-9a-fA-F]{64}$') {
         $url = "https://github.com/cogan17/DriverSD/releases/download/$SdtTag/$SdtFile"
@@ -1184,7 +1220,7 @@ if ($pakaiAdrenalin) {
 if ($pakaiTools) {
     $i++
     Tulis "`n>> [$i/$total] Steam Deck Tools (ayufan)" 'Cyan'
-    Langkah 'Steam Deck Tools' { PasangTools }
+    Langkah 'Steam Deck Tools' { PasangTools; AturRtss }
 }
 
 Tulis "`n=============================================" 'Cyan'

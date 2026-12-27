@@ -114,7 +114,7 @@ Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memaka
 | Tulisan tombol A/B/X/Y di game berkedip padahal profilnya Desktop | Di Settings Steam Controller, ubah `KeepX360AlwaysConnected` menjadi `False`, lalu buka ulang gamenya. Tombol yang tersangkut diperbaiki sesudah pre.25 |
 | Profil Desktop pindah sendiri ke X360 saat game dibuka | Pasang `DriverSD-Tools.exe` terbaru (sesudah pre.26), lalu di Settings Steam Controller ubah `AutoSwitchProfile` menjadi `False` |
 | Windows sangat lambat sesudah menutup game | TDP jatuh ke 3W. Pilih Power Control → TDP → 15W. Diperbaiki sesudah pre.27 |
-| FPS dan baterai tidak muncul di game | Buka RivaTuner Statistics Server (RTSS) dan pastikan **Show On-Screen Display** menyala (ON). Kalau masih, tutup RTSS dan Performance Overlay, lalu buka RTSS dulu, baru Performance Overlay |
+| FPS dan baterai tidak muncul di game | Sejak pembaruan Steam 16 Desember 2026, overlay Steam bentrok dengan RivaTuner Statistics Server (RTSS) di game DirectX 11. Jalankan `DriverSD-Tools.exe` terbaru lalu restart; RTSS disesuaikan otomatis. Kalau masih, buka RTSS dan pastikan **Show On-Screen Display** ON dan **Stealth mode** OFF, atau matikan overlay Steam untuk game itu (**Properties** → **General**) |
 | Log Steam Controller berukuran beberapa MB | Sudah diperbaiki. Log lama di `Documents\SteamDeckTools\Logs` aman dihapus |
 
 ### "Android Phone" bertanda seru

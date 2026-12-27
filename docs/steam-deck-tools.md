@@ -32,6 +32,10 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](../steam-deck
 - **Profil pilihanmu tidak ditimpa.** Kalau kamu memilih Desktop, game yang dibuka
   tidak memindahkannya ke X360. Untuk mematikan perpindahan otomatis sepenuhnya,
   ubah `AutoSwitchProfile` menjadi `False` di Settings Steam Controller.
+- **Overlay FPS muncul lagi bersama overlay Steam.** Kalau RTSS terpasang, DriverSD mematikan
+  penampil Direct3D 10 di RTSS (`ProfileTemplates\Global`), sesuai [saran pembuat RTSS](https://forums.guru3d.com/threads/steam-nov-18th-2026-beta-broke-rtss-osd-compatibility.462558).
+  Akibatnya overlay tidak tampil di game DirectX 10. File aslinya ada di `Global.driversd.bak`.
+  Kalau RTSS baru dipasang atau diperbarui, jalankan `DriverSD-Tools.exe` sekali lagi.
 - **TDP tidak lagi jatuh ke 3W** sesudah game yang punya profil di Power Control ditutup.
 - **Log Steam Controller tidak lagi membengkak.** Perubahan status baterai yang
   muncul beberapa kali per detik tidak dicatat lagi.

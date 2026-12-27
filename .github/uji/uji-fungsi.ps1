@@ -64,6 +64,28 @@ $f = Join-Path ([IO.Path]::GetTempPath()) 'uji-hash.bin'
 Reset; Harus 'checksum cocok' (Status { PastikanHash $f $h }) 'terpasang'; Harus 'file dipertahankan' (Test-Path $f) 'True'
 [IO.File]::WriteAllText($f, 'abd')
 Reset; Harus 'checksum berbeda' (Status { PastikanHash $f $h }) 'gagal';   Harus 'file dihapus' (Test-Path $f) 'False'
+# RTSS: hanya Enable milik Direct3D 10 yang diubah, sekali, dengan cadangan.
+# Bentuk filenya sama dengan ProfileTemplates\Global dari RTSS 7.3.7.
+$script:Rtss = Join-Path ([IO.Path]::GetTempPath()) 'uji-rtss'
+function FolderRtss { $script:Rtss }
+$isi = "[RendererDirect3D9]`r`nEnable`t`t`t`t= 1`r`n`r`n[RendererDirect3D10]`r`nEnable`t`t`t`t= {0}`r`nImplementation`t`t`t= 2`r`n`r`n[RendererDirect3D11]`r`nEnable`t`t`t`t= 1`r`n$([char]0xE9)"
+$latin = [Text.Encoding]::GetEncoding(28591)
+if (Test-Path $script:Rtss) { Remove-Item $script:Rtss -Recurse -Force }
+$null = New-Item -ItemType Directory (Join-Path $script:Rtss 'ProfileTemplates') -Force
+$rg = [IO.Path]::Combine($script:Rtss, 'ProfileTemplates', 'Global')
+[IO.File]::WriteAllBytes($rg, $latin.GetBytes(($isi -f 1)))
+function IsiRtss([string]$f) { $latin.GetString([IO.File]::ReadAllBytes($f)) }
+Reset; Harus 'RTSS disesuaikan' (Status { AturRtss }) 'perlu restart'; Harus 'RTSS hanya Direct3D 10' (IsiRtss $rg) ($isi -f 0)
+Harus 'RTSS dicadangkan' (IsiRtss "$rg.driversd.bak") ($isi -f 1)
+Reset; Harus 'RTSS dijalankan ulang' (Status { AturRtss }) 'terpasang';  Harus 'RTSS tidak berubah lagi' (IsiRtss $rg) ($isi -f 0)
+Harus 'cadangan RTSS tidak ditimpa' (IsiRtss "$rg.driversd.bak") ($isi -f 1)
+$tanpa = "[RendererDirect3D10]`r`nImplementation`t= 2`r`n[RendererDirect3D11]`r`nEnable`t= 1`r`n"
+[IO.File]::WriteAllBytes($rg, $latin.GetBytes($tanpa))
+Reset; Harus 'RTSS bentuk lain' (Status { AturRtss }) 'belum terverifikasi'; Harus 'RTSS bentuk lain utuh' (IsiRtss $rg) $tanpa
+Remove-Item $script:Rtss -Recurse -Force
+Reset; Harus 'RTSS tanpa template' (Status { AturRtss }) 'belum terverifikasi'
+$script:Rtss = ''
+Reset; Harus 'RTSS tidak terpasang' (Status { AturRtss }) 'terpasang'
 # Status: yang terberat menang, dan restart komponen lama tidak menular ke berikutnya
 Reset; Harus 'dilewati menang' (Status { Catat 'belum terverifikasi' 'a'; Catat 'dilewati' 'b'; $script:PerluRestart = $true }) 'dilewati'
 Harus 'restart tidak menular' (Status { }) 'terpasang'
