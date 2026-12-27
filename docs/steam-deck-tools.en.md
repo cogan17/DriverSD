@@ -33,6 +33,7 @@ Fixes in the custom build (details in
 - **The profile you pick is kept.** If you pick Desktop, starting a game does not switch
   it to X360. To turn off automatic switching completely, set `AutoSwitchProfile` to
   `False` in Steam Controller's Settings.
+- **TDP no longer drops to 3W** after closing a game that has a Power Control profile.
 - **The Steam Controller log no longer balloons.** Battery status changes, which can
   arrive several times per second, are not logged any more.
 - **Dependencies no longer go through `winget`.** .NET 6, Visual C++ and ViGEmBus

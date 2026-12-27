@@ -237,3 +237,12 @@ setiap mode senyap punya cara cadangan.
   pengguna harus menang atas deteksi otomatis: patch 0009 (`StayOnDesktop`, `AutoSwitchProfile`;
   uji: `.github/uji/pilihan-profil`). Setiap jalur baru yang mengganti profil atas kemauan
   pengguna harus memanggil `UserPicked()`. Belum diuji di perangkat.
+- Log pemilik 2026-12-24 s.d. 27 (`ChargeLimit: ...`): patch 0007 bekerja di perangkat. Pada 24/12
+  dan 25/12 batas dinaikkan bertahap, baterai mulai mengisi, lalu batas kembali ke 85%. Pada 26/12
+  (batas 90%) sampai 100% pun tidak mengisi, lalu batas dikembalikan dengan benar.
+- 2026-12-27: sesudah game ditutup, TDP benar-benar diset 3W (`Reset: TDP = 3W`, `param=BB8`).
+  Bug asli ayufan, diperbaiki di patch 0010 (uji: `.github/uji/tdp-kembali`).
+- Dilaporkan pemilik 2026-12-27: overlay FPS/baterai tidak muncul di Coral Island. RTSS berjalan dan
+  mengenali gamenya (`New Process: ProjectCoral-Win64-Shipping` berasal dari RTSS), overlay-nya
+  menyala. Penyebab belum diketahui; patch 0011 menambah log `PerformanceOverlay_*.log`
+  (`written`, `flags` bit 1 = OSD terlihat, `EnableOSD`).

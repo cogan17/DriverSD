@@ -113,6 +113,8 @@ Semua kasus ini pernah terjadi di Steam Deck LCD sungguhan. Pastikan dulu memaka
 | Pointer turun sendiri di profil Desktop | Sudah diperbaiki. Jalankan `DriverSD-Tools.exe` terbaru. Kalau masih, tutup Steam sepenuhnya, lalu naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
 | Tulisan tombol A/B/X/Y di game berkedip padahal profilnya Desktop | Di Settings Steam Controller, ubah `KeepX360AlwaysConnected` menjadi `False`, lalu buka ulang gamenya. Tombol yang tersangkut diperbaiki sesudah pre.25 |
 | Profil Desktop pindah sendiri ke X360 saat game dibuka | Pasang `DriverSD-Tools.exe` terbaru (sesudah pre.26), lalu di Settings Steam Controller ubah `AutoSwitchProfile` menjadi `False` |
+| Windows sangat lambat sesudah menutup game | TDP jatuh ke 3W. Pilih Power Control → TDP → 15W. Diperbaiki sesudah pre.27 |
+| FPS dan baterai tidak muncul di game | Buka RivaTuner Statistics Server (RTSS) dan pastikan **Show On-Screen Display** menyala (ON). Kalau masih, tutup RTSS dan Performance Overlay, lalu buka RTSS dulu, baru Performance Overlay |
 | Log Steam Controller berukuran beberapa MB | Sudah diperbaiki. Log lama di `Documents\SteamDeckTools\Logs` aman dihapus |
 
 ### "Android Phone" bertanda seru

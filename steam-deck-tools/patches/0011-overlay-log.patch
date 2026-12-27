@@ -1,0 +1,125 @@
+diff --git a/PerformanceOverlay/Controller.cs b/PerformanceOverlay/Controller.cs
+index 723b1a9..f174d5a 100644
+--- a/PerformanceOverlay/Controller.cs
++++ b/PerformanceOverlay/Controller.cs
+@@ -17,6 +17,7 @@ namespace PerformanceOverlay
+         System.Windows.Forms.NotifyIcon notifyIcon;
+         System.Windows.Forms.Timer osdTimer;
+         Sensors sensors = new Sensors();
++        OverlayLog overlayLog = new OverlayLog();
+         StartupManager startupManager = new StartupManager(
+             Title,
+             "Starts Performance Overlay on Windows startup."
+@@ -36,6 +37,9 @@ namespace PerformanceOverlay
+                 startupManager.Startup = false;
+             });
+ 
++            Log.CleanupLogFiles(DateTime.UtcNow.AddDays(-7));
++            Log.LogToFile = true;
++
+             contextMenu = new System.Windows.Forms.ContextMenuStrip(components);
+ 
+             SharedData_Update();
+@@ -248,6 +252,7 @@ namespace PerformanceOverlay
+                 notifyIcon.Text = TitleWithVersion + ". RTSS Not Available.";
+                 notifyIcon.Icon = Resources.poll_red;
+                 osdReset();
++                overlayLog.Update("PerformanceOverlay", null, "RTSS is not running");
+                 return;
+             }
+ 
+@@ -255,6 +260,7 @@ namespace PerformanceOverlay
+             {
+                 osdTimer.Interval = 1000;
+                 osdReset();
++                overlayLog.Update("PerformanceOverlay", null, null);
+                 return;
+             }
+ 
+@@ -286,9 +292,11 @@ namespace PerformanceOverlay
+                 osdEmbedGraph(ref offset, ref osdOverlay, "[OBJ_FT_LARGE]", -32, -2, 1, 0, 50000.0f, EMBEDDED_OBJECT_GRAPH.FLAG_FRAMETIME);
+ 
+                 osd.Update(osdOverlay);
++                overlayLog.Update("PerformanceOverlay", osdOverlay, null);
+             }
+-            catch (SystemException)
++            catch (SystemException e)
+             {
++                overlayLog.Update("PerformanceOverlay", osdOverlay, e.GetType().Name + ": " + e.Message);
+             }
+         }
+ 
+diff --git a/PerformanceOverlay/OverlayLog.cs b/PerformanceOverlay/OverlayLog.cs
+new file mode 100644
+index 0000000..c08f635
+--- /dev/null
++++ b/PerformanceOverlay/OverlayLog.cs
+@@ -0,0 +1,68 @@
++using CommonHelpers;
++using RTSSSharedMemoryNET;
++
++namespace PerformanceOverlay
++{
++    // DriverSD: writes to the log why the overlay is or is not visible. The state is
++    // checked every few seconds and only logged when it changes. It changes nothing in RTSS.
++    internal sealed class OverlayLog
++    {
++        private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
++
++        private DateTime nextCheck = DateTime.MinValue;
++        private string lastState = "";
++
++        public void Update(string osdName, string? sentText, string? error)
++        {
++            if (DateTime.UtcNow < nextCheck)
++                return;
++            nextCheck = DateTime.UtcNow.Add(Interval);
++
++            var state = GetState(osdName, sentText, error);
++            if (state == lastState)
++                return;
++            lastState = state;
++            Log.TraceLine("Overlay: {0}", state);
++        }
++
++        private static string GetState(string osdName, string? sentText, string? error)
++        {
++            var state = String.Format("show={0}, mode={1}, kernel={2}, error={3}",
++                Settings.Default.ShowOSD, Settings.Default.OSDMode, Instance.UseKernelDrivers, error ?? "none");
++
++            try
++            {
++                var entries = OSD.GetOSDEntries();
++                var own = entries.FirstOrDefault((entry) => entry.Owner == osdName);
++                state += String.Format(", RTSS={0}, slots=[{1}], written={2}", OSD.Version,
++                    String.Join("|", entries.Select((entry) => entry.Owner)),
++                    own is not null && sentText is not null && own.Text == sentText);
++
++                var game = OSDHelpers.IsOSDForeground(out _, out var processName);
++                state += String.Format(", game={0}", game ? processName : "none");
++            }
++            catch (Exception e)
++            {
++                return state + ", RTSS not available: " + e.GetType().Name;
++            }
++
++            try
++            {
++                if (!Dependencies.EnsureRTSS(null))
++                    return state + ", RTSSHooks64.dll not found";
++
++                // Reads the flags: nothing is masked out and nothing is set
++                var flags = RTSS.SetFlags(uint.MaxValue, 0);
++                RTSS.LoadProfile();
++                var enabled = RTSS.GetProfileProperty("EnableOSD", out int enableOSD) ? enableOSD.ToString() : "?";
++                state += String.Format(", flags={0:X}, EnableOSD={1}", flags, enabled);
++            }
++            catch (Exception e)
++            {
++                state += ", RTSS settings not available: " + e.GetType().Name;
++            }
++
++            return state;
++        }
++    }
++}

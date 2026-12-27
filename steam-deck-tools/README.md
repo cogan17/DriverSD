@@ -121,6 +121,20 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   pernah berpindah sendiri: aplikasi mulai dari `DefaultProfile` dan hanya pengguna
   yang mengubahnya.
 
+### `0010-unknown-tdp-reset.patch` (Power Control)
+
+- TDP dan frekuensi CPU/GPU tidak bisa dibaca dari chip, jadi nilai awalnya `?`.
+  Sesudah game berprofil ditutup, menu salah menganggap pilihan pertama (TDP 3W)
+  yang berlaku, dan sesudah game kedua ditutup 3W benar-benar dipasang ke chip.
+- Sekarang nilai yang tidak diketahui kembali ke bawaan (TDP 15W, frekuensi
+  Default). Nilai yang dipilih pengguna sebelum game tetap dikembalikan.
+
+### `0011-overlay-log.patch` (Performance Overlay)
+
+- Aplikasi ini sebelumnya tidak punya log dan menyembunyikan kesalahannya. Sekarang
+  keadaan RTSS dan overlay dicatat setiap kali berubah (`PerformanceOverlay_*.log`).
+  Pengaturan RTSS hanya dibaca, tidak diubah.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

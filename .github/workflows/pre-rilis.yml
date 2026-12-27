@@ -109,6 +109,9 @@ jobs:
           # Profil pilihan pengguna tidak ditimpa deteksi game (patch 0009)
           dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/pilihan-profil"
           if ($LASTEXITCODE -ne 0) { throw 'uji pilihan profil gagal' }
+          # TDP tidak jatuh ke 3W sesudah game ditutup (patch 0010)
+          dotnet run --project "$env:GITHUB_WORKSPACE/.github/uji/tdp-kembali"
+          if ($LASTEXITCODE -ne 0) { throw 'uji TDP gagal' }
           Remove-Item Env:Sumber
           foreach ($a in 'FanControl', 'PerformanceOverlay', 'PowerControl', 'SteamController', 'Updater') {
             if (-not (Test-Path "SteamDeckTools-$env:SDT_TAG/$a.exe")) { throw "$a.exe tidak ada di hasil build" }

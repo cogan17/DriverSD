@@ -32,6 +32,7 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](../steam-deck
 - **Profil pilihanmu tidak ditimpa.** Kalau kamu memilih Desktop, game yang dibuka
   tidak memindahkannya ke X360. Untuk mematikan perpindahan otomatis sepenuhnya,
   ubah `AutoSwitchProfile` menjadi `False` di Settings Steam Controller.
+- **TDP tidak lagi jatuh ke 3W** sesudah game yang punya profil di Power Control ditutup.
 - **Log Steam Controller tidak lagi membengkak.** Perubahan status baterai yang
   muncul beberapa kali per detik tidak dicatat lagi.
 - **Dependensi tidak lagi lewat `winget`.** .NET 6, Visual C++ dan ViGEmBus

@@ -1,0 +1,40 @@
+diff --git a/PowerControl/Menu/MenuItemWithOptions.cs b/PowerControl/Menu/MenuItemWithOptions.cs
+index 5a8485a..eb9d47b 100644
+--- a/PowerControl/Menu/MenuItemWithOptions.cs
++++ b/PowerControl/Menu/MenuItemWithOptions.cs
+@@ -2,6 +2,8 @@ namespace PowerControl.Menu
+ {
+     public class MenuItemWithOptions : MenuItem
+     {
++        public const string UnknownOption = "?";
++
+         public IList<string> Options { get; set; } = new List<string>();
+         public string? SelectedOption { get; private set; }
+         public string? ActiveOption { get; set; }
+@@ -78,6 +80,11 @@ namespace PowerControl.Menu
+                     Visible = false;
+             }
+ 
++            // DriverSD: TDP and CPU/GPU frequency cannot be read back. Do not claim that the
++            // first option is active (TDP 3W): it was applied for real after closing a game.
++            if (ActiveOption == null && CurrentValue == null && ResetValue != null)
++                ActiveOption = UnknownOption;
++
+             if (ActiveOption == null && Options.Count > 0)
+                 ActiveOption = Options.First();
+         }
+diff --git a/PowerControl/ProfilesController.cs b/PowerControl/ProfilesController.cs
+index 4d5a63a..61dcff9 100644
+--- a/PowerControl/ProfilesController.cs
++++ b/PowerControl/ProfilesController.cs
+@@ -251,6 +251,10 @@ namespace PowerControl
+                     if (!appliedSettings.TryGetValue(menuItem, out var setting))
+                         continue;
+ 
++                    // DriverSD: the value before the game is not known, use the default
++                    if (setting == MenuItemWithOptions.UnknownOption)
++                        setting = menuItem.ResetValue?.Invoke() ?? setting;
++
+                     try
+                     {
+                         menuItem.Set(setting, true, true);
