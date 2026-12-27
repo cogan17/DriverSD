@@ -1,5 +1,5 @@
 diff --git a/PerformanceOverlay/Controller.cs b/PerformanceOverlay/Controller.cs
-index 723b1a9..f174d5a 100644
+index 723b1a9..fc592c5 100644
 --- a/PerformanceOverlay/Controller.cs
 +++ b/PerformanceOverlay/Controller.cs
 @@ -17,6 +17,7 @@ namespace PerformanceOverlay
@@ -43,9 +43,9 @@ index 723b1a9..f174d5a 100644
 +                overlayLog.Update("PerformanceOverlay", osdOverlay, null);
              }
 -            catch (SystemException)
-+            catch (SystemException e)
++            catch (SystemException error)
              {
-+                overlayLog.Update("PerformanceOverlay", osdOverlay, e.GetType().Name + ": " + e.Message);
++                overlayLog.Update("PerformanceOverlay", osdOverlay, error.GetType().Name + ": " + error.Message);
              }
          }
  
