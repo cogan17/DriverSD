@@ -151,6 +151,15 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   Batas yang sudah dinaikkan tetap diberi 3 menit untuk mulai mengisi.
 - Batas yang dipilih pengguna ikut dicatat di log.
 
+### `0014-charge-bypass.patch` (Power Control)
+
+- Pilihan `Bypass` di Charge Limit: persen baterai saat itu dipakai sebagai batas, jadi
+  chip berhenti mengisi dan perangkat memakai listrik charger. Diambil lagi setiap charger
+  dicolok dan sesudah sleep, paling rendah 50%. Pancingan pengisian (0007) dimatikan.
+- Bukan mode perangkat keras terpisah: chip tetap boleh memakai baterai kalau daya
+  charger kurang, dan mengisi lagi kalau baterai turun lebih dari 10%.
+- Ditulis juga selagi game terbuka (saat dipilih atau saat charger dicolok).
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

@@ -99,7 +99,7 @@ Or check these one by one:
 - **Adrenalin:** open "AMD Software Adrenalin Edition" from the Start Menu.
 - **SD card:** shows up in File Explorer.
 - **Steam Deck Tools:** the icons are near the clock. Pick the charge limit in Power
-  Control → Charge Limit (50% to 100%).
+  Control → Charge Limit (50% to 100%, or Bypass).
 
 ## Problems seen so far and how to fix them
 

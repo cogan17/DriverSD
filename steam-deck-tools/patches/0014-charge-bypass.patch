@@ -1,0 +1,252 @@
+diff --git a/PowerControl/Helpers/ChargeBypass.cs b/PowerControl/Helpers/ChargeBypass.cs
+new file mode 100644
+index 0000000..53007f3
+--- /dev/null
++++ b/PowerControl/Helpers/ChargeBypass.cs
+@@ -0,0 +1,73 @@
++namespace PowerControl.Helpers
++{
++    // DriverSD: keeps the battery where it is while the charger is connected, so that
++    // the device runs from the charger. This is done by using the current battery level
++    // as the charge limit: the EC stops charging at the limit.
++    //
++    // The level is taken every time the charger is connected. The EC itself starts to
++    // charge again when the battery drops more than 10% below it, for example with a
++    // weak charger, so the battery cannot run empty while connected.
++    //
++    // No hardware access here, so it can be tested without a Steam Deck.
++    public class ChargeBypass
++    {
++        // The lowest limit of the menu: a lower battery is charged up to it first
++        public const int MinLevel = 50;
++
++        public bool Enabled { get; private set; }
++        // Level that is held now, 0 if none
++        public int Level { get; private set; }
++
++        private volatile bool connected;
++
++        public void Enable()
++        {
++            Enabled = true;
++            Level = 0;
++            connected = false;
++        }
++
++        public void Disable()
++        {
++            Enabled = false;
++            Level = 0;
++        }
++
++        // The charger could have been changed without being noticed (sleep)
++        public void Reconnect()
++        {
++            connected = false;
++        }
++
++        // Returns the limit to write now, or null if nothing has to be done
++        public int? Tick(bool onAC, uint remaining, uint full)
++        {
++            if (!Enabled || full == 0)
++                return null;
++
++            if (!onAC)
++            {
++                connected = false;
++                return null;
++            }
++
++            if (connected)
++                return null;
++
++            return GetLevel(remaining, full);
++        }
++
++        // Has to be called once the limit returned by Tick() was written
++        public void Written(int level)
++        {
++            Level = level;
++            connected = true;
++        }
++
++        public static int GetLevel(uint remaining, uint full)
++        {
++            // Rounded down: the limit must not be above the battery, or it would charge
++            return Math.Clamp((int)((ulong)remaining * 100 / full), MinLevel, 100);
++        }
++    }
++}
+diff --git a/PowerControl/Helpers/ChargeLimiter.cs b/PowerControl/Helpers/ChargeLimiter.cs
+index 775981c..d3897a3 100644
+--- a/PowerControl/Helpers/ChargeLimiter.cs
++++ b/PowerControl/Helpers/ChargeLimiter.cs
+@@ -13,6 +13,8 @@ namespace PowerControl.Helpers
+         public static ChargeLimiter? Current { get; private set; }
+ 
+         private readonly ChargeTopUp topUp = new ChargeTopUp();
++        private readonly ChargeBypass bypass = new ChargeBypass();
++        private bool bypassFailed;
+         private readonly Stopwatch clock = Stopwatch.StartNew();
+         private int loggedPercent = -100;
+         private byte loggedAC;
+@@ -27,6 +29,12 @@ namespace PowerControl.Helpers
+                 Log.TraceLine("ChargeLimit: was closed while raised, going back to {0}%", limit);
+                 topUp.SetInterrupted(limit);
+             }
++            else if (Settings.Default.ChargeBypass)
++            {
++                Log.TraceLine("ChargeLimit: Bypass is on");
++                bypass.Enable();
++                Options.BatteryChargeLimit.Instance.ActiveOption = Options.BatteryChargeLimit.Bypass;
++            }
+             else
+                 topUp.SetLimit(limit);
+ 
+@@ -52,10 +60,66 @@ namespace PowerControl.Helpers
+         {
+             Settings.Default.ChargeLimit = limit;
+             Settings.Default.ChargeLimitRaised = false;
++            Settings.Default.ChargeBypass = false;
++            bypass.Disable();
+             topUp.SetLimit(limit);
+             Log.TraceLine("ChargeLimit: {0}% was picked", limit);
+         }
+ 
++        // The user has picked "Bypass"
++        public bool PickBypass()
++        {
++            if (!GetBattery(out var battery) || battery.MaxCapacity == 0)
++                return false;
++
++            // Also without the charger, so that nothing is charged when it is connected
++            var level = ChargeBypass.GetLevel(battery.RemainingCapacity, battery.MaxCapacity);
++            if (!WriteBypass(level))
++                return false;
++
++            Settings.Default.ChargeLimitRaised = false;
++            Settings.Default.ChargeBypass = true;
++            topUp.SetLimit(0);
++            bypass.Enable();
++            if (battery.AcOnLine != 0)
++                bypass.Written(level);
++            Log.TraceLine("ChargeLimit: Bypass was picked, battery is held at {0}%, AC={1}", level, battery.AcOnLine);
++            return true;
++        }
++
++        private bool WriteBypass(int level)
++        {
++            using (var vlv0100 = new Vlv0100() { ResetFanOnClose = false })
++            {
++                if (!vlv0100.Open())
++                    return false;
++
++                vlv0100.SetMaxBatteryCharge(level);
++                if (vlv0100.GetMaxBatteryCharge() != level)
++                    return false;
++            }
++
++            Settings.Default.ChargeLimit = level;
++            return true;
++        }
++
++        private void TickBypass(SystemBatteryState battery)
++        {
++            var level = bypass.Tick(battery.AcOnLine != 0, battery.RemainingCapacity, battery.MaxCapacity);
++            if (level is null)
++                return;
++
++            var written = WriteBypass(level.Value);
++            if (written)
++                bypass.Written(level.Value);
++
++            // A failure is repeated on the next tick, but logged once
++            if (written || !bypassFailed)
++                Log.TraceLine("ChargeLimit: Bypass, battery={0}/{1} mWh, holding {2}%, success={3}",
++                    battery.RemainingCapacity, battery.MaxCapacity, level, written);
++            bypassFailed = !written;
++        }
++
+         private void Tick()
+         {
+             try
+@@ -65,6 +129,12 @@ namespace PowerControl.Helpers
+ 
+                 LogBattery(battery);
+ 
++                if (bypass.Enabled)
++                {
++                    TickBypass(battery);
++                    return;
++                }
++
+                 var wasRaised = topUp.Raised;
+                 var value = topUp.Tick(clock.Elapsed, battery.AcOnLine != 0,
+                     battery.RemainingCapacity, battery.MaxCapacity, battery.Charging != 0, !OSDHelpers.IsOSDForeground());
+@@ -93,9 +163,9 @@ namespace PowerControl.Helpers
+ 
+             loggedAC = battery.AcOnLine;
+             loggedPercent = percent;
+-            Log.TraceLine("ChargeLimit: battery={0}/{1} mWh ({2}%), AC={3}, charging={4}, limit={5}%, raised={6}%, armed={7}",
++            Log.TraceLine("ChargeLimit: battery={0}/{1} mWh ({2}%), AC={3}, charging={4}, limit={5}%, raised={6}%, armed={7}, bypass={8}%",
+                 battery.RemainingCapacity, battery.MaxCapacity, percent, battery.AcOnLine, battery.Charging,
+-                topUp.Limit, topUp.Raised, topUp.Armed);
++                topUp.Limit, topUp.Raised, topUp.Armed, bypass.Level);
+         }
+ 
+         private void Restore(string reason)
+@@ -166,7 +236,10 @@ namespace PowerControl.Helpers
+             if (e.Mode == PowerModes.Suspend)
+                 Restore("suspend");
+             else if (e.Mode == PowerModes.Resume)
++            {
+                 topUp.Restart();
++                bypass.Reconnect();
++            }
+         }
+ 
+         private void SystemEvents_SessionEnding(object sender, SessionEndingEventArgs e)
+diff --git a/PowerControl/Options/BatteryChargeLimit.cs b/PowerControl/Options/BatteryChargeLimit.cs
+index 3e86396..4ef0f7b 100644
+--- a/PowerControl/Options/BatteryChargeLimit.cs
++++ b/PowerControl/Options/BatteryChargeLimit.cs
+@@ -4,14 +4,20 @@ namespace PowerControl.Options
+ {
+     public static class BatteryChargeLimit
+     {
++        public const string Bypass = "Bypass";
++
+         public static Menu.MenuItemWithOptions Instance = new Menu.MenuItemWithOptions()
+         {
+             Name = "Charge Limit",
+             ApplyDelay = 1000,
+-            Options = { "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%" },
++            Options = { "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%", Bypass },
+             ActiveOption = "?",
+             ApplyValue = (selected) =>
+             {
++                // DriverSD: hold the battery and run from the charger
++                if (selected == Bypass)
++                    return Helpers.ChargeLimiter.Current?.PickBypass() == true ? Bypass : "?";
++
+                 var value = int.Parse(selected.ToString().TrimEnd('%'));
+ 
+                 // DriverSD: return "?" on failure. With null the menu falls back to
+diff --git a/PowerControl/Settings.cs b/PowerControl/Settings.cs
+index 6c1551e..9fb3deb 100644
+--- a/PowerControl/Settings.cs
++++ b/PowerControl/Settings.cs
+@@ -67,6 +67,13 @@ namespace PowerControl
+             set { Set("ChargeLimitRaised", value); }
+         }
+ 
++        // DriverSD: "Bypass" is picked, ChargeLimit is the battery level that is held
++        public bool ChargeBypass
++        {
++            get { return Get<bool>("ChargeBypass", false); }
++            set { Set("ChargeBypass", value); }
++        }
++
+         public bool EnableExperimentalFeatures
+         {
+             get { return Instance.IsDEBUG; }

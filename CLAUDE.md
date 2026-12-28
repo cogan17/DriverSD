@@ -262,3 +262,6 @@ setiap mode senyap punya cara cadangan.
   Pemilik mengira di layar utama tidak mengisi: pancingan baru ditulis 5 menit 40 detik sesudah aplikasi
   dibuka (kemungkinan hitungan 3 menit diulang karena batas dipilih lagi), 2 menit sebelum game dibuka.
   Lajunya menunjukkan pengisian mulai sebelum game. Patch 0013 memendekkan tunggunya menjadi 1 menit.
+- Permintaan pemilik 2026-12-28: `Bypass` di menu Charge Limit, di bawah 100% (patch 0014, logika di
+  `ChargeBypass.cs`, uji: `batas-cas`). Batas chip disamakan dengan persen baterai; bukan mode idle
+  chip, jadi jangan menjanjikan baterai sama sekali tidak terpakai. Belum diuji di perangkat.

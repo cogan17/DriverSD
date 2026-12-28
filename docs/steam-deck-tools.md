@@ -34,6 +34,12 @@ Perbaikan di versi custom (rincian di [steam-deck-tools/README.md](../steam-deck
   ubah `AutoSwitchProfile` menjadi `False` di Settings Steam Controller.
 - **Pengisian dicoba lagi selagi charger tetap dicolok.** Kalau baterai turun 3% atau lebih,
   misalnya karena dipakai bermain, pengisian dimulai lagi sesudah game ditutup.
+- **Bypass di menu Charge Limit** (di bawah 100%). Baterai ditahan di persen saat itu dan
+  Steam Deck memakai listrik dari charger, cocok untuk bermain sambil dicolok.
+  - Persennya diambil lagi setiap charger dicolok. Di bawah 50%, baterai bisa diisi dulu sampai 50%.
+  - Kalau charger kurang kuat, baterai tetap ikut terpakai. Kalau turun lebih dari 10%, chip
+    mengisinya lagi sampai persen yang ditahan, jadi baterai tidak habis.
+  - Bypass tetap menyala sesudah restart. Untuk mengisi lagi, pilih salah satu angka.
 - **Overlay FPS muncul lagi bersama overlay Steam.** Kalau RTSS terpasang, DriverSD mematikan
   penampil Direct3D 10 di RTSS (`ProfileTemplates\Global`), sesuai [saran pembuat RTSS](https://forums.guru3d.com/threads/steam-nov-18th-2026-beta-broke-rtss-osd-compatibility.462558).
   Akibatnya overlay tidak tampil di game DirectX 10. File aslinya ada di `Global.driversd.bak`.

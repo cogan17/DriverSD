@@ -35,6 +35,12 @@ Fixes in the custom build (details in
   `False` in Steam Controller's Settings.
 - **Charging is retried while the charger stays connected.** If the battery drops by 3% or more,
   for example while playing, charging starts again after the game is closed.
+- **Bypass in the Charge Limit menu** (below 100%). The battery is held at its current level and
+  the Steam Deck runs from the charger, useful for playing while plugged in.
+  - The level is taken again every time the charger is connected. Below 50%, the battery may be charged to 50% first.
+  - With a charger that is too weak, the battery is still used. If it drops by more than 10%, the
+    chip charges it back to the held level, so it does not run empty.
+  - Bypass stays on after a restart. To charge again, pick one of the percentages.
 - **The FPS overlay shows again alongside the Steam overlay.** If RTSS is installed, DriverSD turns
   off the Direct3D 10 renderer in RTSS (`ProfileTemplates\Global`), as [suggested by the RTSS author](https://forums.guru3d.com/threads/steam-nov-18th-2026-beta-broke-rtss-osd-compatibility.462558).
   As a result the overlay does not show in DirectX 10 games. The original file is kept as `Global.driversd.bak`.

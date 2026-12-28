@@ -106,5 +106,40 @@ foreach (var (ac, persen) in new[] { (true, 79u), (true, 95u), (false, 79u) })
 var ganti = Baru(80); ganti.Written(90); ganti.SetLimit(60);
 Harus("batas diganti: ikut pilihan baru", (ganti.Limit, ganti.Raised, ganti.Tick(TimeSpan.Zero, true, 79 * Penuh / 100, Penuh, false, true)), (60, 0, (int?)null));
 
+// Bypass (patch 0014): baterai ditahan di persen saat charger dicolok, dengan aturan chip
+// yang sama seperti di perangkat (mulai mengisi kalau lebih dari 10% di bawah batas).
+(double akhir, double puncak, int tulis) Bypass(ChargeBypass b, double persen, int batas, double jam,
+    Func<double, bool> ac, Func<double, double> pakai)
+{
+    var mengisi = false; var puncak = persen; var tulis = 0;
+    for (var d = 0; d < jam * 3600; d += 20)
+    {
+        var colok = ac(d / 3600.0);
+        if (!colok || persen >= batas) mengisi = false;
+        else if (persen < batas - 10) mengisi = true;
+        persen += (!colok ? -20 : mengisi ? 27 : -pakai(d / 3600.0)) * 20 / 3600;
+        if (colok) puncak = Math.Max(puncak, persen);
+        if (b.Tick(colok, (uint)(persen / 100 * Penuh), Penuh) is not int n) continue;
+        batas = n; tulis++; b.Written(n);
+    }
+    return (persen, puncak, tulis);
+}
+ChargeBypass Tahan() { var b = new ChargeBypass(); b.Enable(); return b; }
+
+var diam = Bypass(Tahan(), 72.6, 100, 10, _ => true, _ => 0);
+Harus("Bypass 72%: tidak mengisi, ditulis sekali", (diam.akhir < 72.9, diam.tulis), (true, 1));
+Harus("Bypass 30%: diisi sampai 50% dulu", Dekat(Bypass(Tahan(), 30, 100, 3, _ => true, _ => 0).akhir, 50), true);
+Harus("Bypass 100%: tetap 100", ChargeBypass.GetLevel(Penuh, Penuh), 100);
+var turunCas = Bypass(Tahan(), 80, 100, 10, _ => true, _ => 8);
+Harus("Bypass charger lemah: tidak pernah habis", (turunCas.akhir > 69, turunCas.puncak < 80.5), (true, true));
+var pindah = Bypass(Tahan(), 80, 100, 4, j => j is < 1 or > 2, _ => 0);
+Harus("Bypass dicabut di 80%, dicolok di 60%: ditahan di 60%", (Dekat(pindah.akhir, 60), pindah.tulis), (true, 2));
+var tidur = Tahan(); tidur.Written(80);
+Harus("Bypass sudah menahan: diam", tidur.Tick(true, 60 * Penuh / 100, Penuh), null);
+tidur.Reconnect();
+Harus("  sesudah sleep: diperiksa lagi", tidur.Tick(true, 61 * Penuh / 100, Penuh), 60);
+tidur.Disable();
+Harus("  diganti ke batas biasa: berhenti", (tidur.Tick(true, 61 * Penuh / 100, Penuh), tidur.Enabled), ((int?)null, false));
+
 Console.WriteLine(gagal == 0 ? "Semua uji batas cas lolos" : $"{gagal} uji gagal");
 return gagal == 0 ? 0 : 1;

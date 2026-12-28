@@ -94,7 +94,7 @@ Atau periksa satu per satu:
 - **Adrenalin:** buka "AMD Software Adrenalin Edition" dari Start Menu.
 - **Kartu SD:** muncul di File Explorer.
 - **Steam Deck Tools:** ikonnya ada di dekat jam. Batas cas dipilih di Power Control →
-  Charge Limit (50% sampai 100%).
+  Charge Limit (50% sampai 100%, atau Bypass).
 
 ## Masalah yang pernah terjadi dan solusinya
 

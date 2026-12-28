@@ -10,5 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(Sumber)/PowerControl/Helpers/ChargeTopUp.cs" />
+    <Compile Include="$(Sumber)/PowerControl/Helpers/ChargeBypass.cs" />
   </ItemGroup>
 </Project>
