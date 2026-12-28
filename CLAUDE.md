@@ -264,4 +264,5 @@ setiap mode senyap punya cara cadangan.
   Lajunya menunjukkan pengisian mulai sebelum game. Patch 0013 memendekkan tunggunya menjadi 1 menit.
 - Permintaan pemilik 2026-12-28: `Bypass` di menu Charge Limit, di bawah 100% (patch 0014, logika di
   `ChargeBypass.cs`, uji: `batas-cas`). Batas chip disamakan dengan persen baterai; bukan mode idle
-  chip, jadi jangan menjanjikan baterai sama sekali tidak terpakai. Belum diuji di perangkat.
+  chip, jadi jangan menjanjikan baterai sama sekali tidak terpakai. **Dikonfirmasi pemilik di perangkat**
+  (pre.33: "Bypass dan limit ngecas sudah aman").
