@@ -253,7 +253,12 @@ setiap mode senyap punya cara cadangan.
 - Dilaporkan pemilik 2026-12-28 (pre.29): batas 90%, tertahan di 85%. Log: pancingan hanya dicoba pada
   89,7% (07.19-07.26), menyerah, lalu tidak pernah dicoba lagi sampai log berakhir (11.09) walau ada
   jeda antar-game. Level 85% sendiri tidak tercatat. Penyebabnya patch 0007 hanya mencoba sekali per
-  colokan charger; diperbaiki di patch 0012 (uji: `batas-cas`). Belum dikonfirmasi di perangkat.
+  colokan charger; diperbaiki di patch 0012 (uji: `batas-cas`).
 - Aturan chip LCD menurut semua log 24-28/12: pengisian mulai hanya kalau baterai (dibulatkan) lebih
   dari 10% di bawah batas. Akibatnya di atas 89,5% pengisian tidak bisa dipancing, juga dengan batas 100%.
 - Patch 0010 bekerja di perangkat: 28/12 `Reset: TDP = 15W` sesudah game ditutup.
+- 2026-12-28, pre.31 di perangkat: 84% naik ke 90% (12.07-12.36), lalu batas kembali ke 90% ("berhasil").
+  Itu sesudah aplikasi dibuka baru; percobaan ulang karena baterai turun 3% belum terlihat di log.
+  Pemilik mengira di layar utama tidak mengisi: pancingan baru ditulis 5 menit 40 detik sesudah aplikasi
+  dibuka (kemungkinan hitungan 3 menit diulang karena batas dipilih lagi), 2 menit sebelum game dibuka.
+  Lajunya menunjukkan pengisian mulai sebelum game. Patch 0013 memendekkan tunggunya menjadi 1 menit.

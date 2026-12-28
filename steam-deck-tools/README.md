@@ -145,6 +145,12 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   perangkat), jadi batas langsung dinaikkan secukupnya, tidak lagi 5% demi 5%.
 - Keadaan baterai dicatat setiap berubah 2% atau charger dicolok/dicabut.
 
+### `0013-charge-top-up-sooner.patch` (Power Control)
+
+- Kalau baterai melapor tidak mengisi, pengisian dipancing sesudah 1 menit, bukan 3.
+  Batas yang sudah dinaikkan tetap diberi 3 menit untuk mulai mengisi.
+- Batas yang dipilih pengguna ikut dicatat di log.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

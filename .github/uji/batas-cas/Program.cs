@@ -25,7 +25,7 @@ void Harus(string nama, object? hasil, object? harapan)
         else if (persen <= batas - selisih) mengisi = true;
         persen += (!colok ? -20 : mengisi ? persenPerJam : -(turun?.Invoke(d / 3600.0) ?? 0.05)) * 20 / 3600;
         puncak = Math.Max(puncak, persen);
-        var nilai = t.Tick(TimeSpan.FromSeconds(d), colok, (uint)(persen / 100 * Penuh), Penuh, boleh?.Invoke(d / 3600.0) ?? true);
+        var nilai = t.Tick(TimeSpan.FromSeconds(d), colok, (uint)(persen / 100 * Penuh), Penuh, mengisi, boleh?.Invoke(d / 3600.0) ?? true);
         if (nilai is null) continue;
         tulis++;
         batas = nilai.Value;
@@ -77,6 +77,19 @@ Harus("  langsung ke batas yang memulai pengisian", lanjut.tulis, 2);
 Harus("menyerah lalu diam dua hari: tidak diulang", Jalankan(Baru(80), 78, 80, 40, 48, turun: _ => 0).tulis, 4);
 Harus("menyerah lalu turun 4%: dicoba sekali lagi", Jalankan(Baru(80), 78, 80, 40, 8, turun: j => j < 4 ? 1 : 0).tulis, 8);
 
+// Layar utama Windows: menunggu semenit kalau baterai melapor tidak mengisi, 3 menit kalau
+// melapor mengisi tapi energinya tidak naik. Batas yang sudah dinaikkan tetap diberi 3 menit.
+int Mulai(ChargeTopUp t, int dari, bool mengisi)
+{
+    for (var d = dari; d < dari + 600; d += 20)
+        if (t.Tick(TimeSpan.FromSeconds(d), true, 84 * Penuh / 100, Penuh, mengisi, true) is int n) { t.Written(n); return d - dari; }
+    return -1;
+}
+var utama = Baru(90);
+Harus("84% di layar utama: mulai sesudah (detik)", (Mulai(utama, 0, false), utama.Raised), (60, 95));
+Harus("  sudah dinaikkan: ditunggu 3 menit", Mulai(utama, 80, false), 180);
+Harus("melapor mengisi tapi tidak naik: 3 menit", Mulai(Baru(90), 0, true), 180);
+
 // Selama bermain game tidak mulai, sesudahnya baru jalan
 Harus("sedang bermain: tidak mulai", Jalankan(Baru(80), 78, 80, 3, 2, boleh: _ => false).tulis, 0);
 Harus("selesai bermain: jalan", Dekat(Jalankan(Baru(80), 78, 80, 3, 3, boleh: j => j > 1).akhir, 80), true);
@@ -85,13 +98,13 @@ Harus("selesai bermain: jalan", Dekat(Jalankan(Baru(80), 78, 80, 3, 3, boleh: j 
 foreach (var (ac, persen) in new[] { (true, 79u), (true, 95u), (false, 79u) })
 {
     var t = new ChargeTopUp(); t.SetInterrupted(80);
-    Harus($"dipulihkan sesudah mati (AC={ac}, {persen}%)", t.Tick(TimeSpan.Zero, ac, persen * Penuh / 100, Penuh, false), 80);
-    Harus("  diulang kalau gagal ditulis", t.Tick(TimeSpan.FromSeconds(20), ac, persen * Penuh / 100, Penuh, false), 80);
+    Harus($"dipulihkan sesudah mati (AC={ac}, {persen}%)", t.Tick(TimeSpan.Zero, ac, persen * Penuh / 100, Penuh, false, false), 80);
+    Harus("  diulang kalau gagal ditulis", t.Tick(TimeSpan.FromSeconds(20), ac, persen * Penuh / 100, Penuh, false, false), 80);
 }
 
 // Batas diganti selagi dinaikkan
 var ganti = Baru(80); ganti.Written(90); ganti.SetLimit(60);
-Harus("batas diganti: ikut pilihan baru", (ganti.Limit, ganti.Raised, ganti.Tick(TimeSpan.Zero, true, 79 * Penuh / 100, Penuh, true)), (60, 0, (int?)null));
+Harus("batas diganti: ikut pilihan baru", (ganti.Limit, ganti.Raised, ganti.Tick(TimeSpan.Zero, true, 79 * Penuh / 100, Penuh, false, true)), (60, 0, (int?)null));
 
 Console.WriteLine(gagal == 0 ? "Semua uji batas cas lolos" : $"{gagal} uji gagal");
 return gagal == 0 ? 0 : 1;

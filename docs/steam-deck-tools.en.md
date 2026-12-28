@@ -23,8 +23,8 @@ Fixes in the custom build (details in
   menu always falls back to 70% without setting any limit. The choices are now
   50% to 100%.
 - **Charging reaches the Charge Limit.** In the original, a battery plugged in at 78%
-  with an 80% limit does not charge at all. Power Control now starts the charging a few
-  minutes after the charger is connected.
+  with an 80% limit does not charge at all. Power Control now starts the charging about
+  a minute after the charger is connected.
 - **The pointer is less prone to moving by itself in the Desktop profile.** The
   stick deadzone is larger and can be changed in Steam Controller's Settings
   (`DesktopJoystickDeadzone`).

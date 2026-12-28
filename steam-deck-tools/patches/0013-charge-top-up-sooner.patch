@@ -1,0 +1,53 @@
+diff --git a/PowerControl/Helpers/ChargeLimiter.cs b/PowerControl/Helpers/ChargeLimiter.cs
+index 83cc381..775981c 100644
+--- a/PowerControl/Helpers/ChargeLimiter.cs
++++ b/PowerControl/Helpers/ChargeLimiter.cs
+@@ -53,6 +53,7 @@ namespace PowerControl.Helpers
+             Settings.Default.ChargeLimit = limit;
+             Settings.Default.ChargeLimitRaised = false;
+             topUp.SetLimit(limit);
++            Log.TraceLine("ChargeLimit: {0}% was picked", limit);
+         }
+ 
+         private void Tick()
+@@ -66,7 +67,7 @@ namespace PowerControl.Helpers
+ 
+                 var wasRaised = topUp.Raised;
+                 var value = topUp.Tick(clock.Elapsed, battery.AcOnLine != 0,
+-                    battery.RemainingCapacity, battery.MaxCapacity, !OSDHelpers.IsOSDForeground());
++                    battery.RemainingCapacity, battery.MaxCapacity, battery.Charging != 0, !OSDHelpers.IsOSDForeground());
+                 if (value is null)
+                     return;
+ 
+diff --git a/PowerControl/Helpers/ChargeTopUp.cs b/PowerControl/Helpers/ChargeTopUp.cs
+index 041f175..ca502d6 100644
+--- a/PowerControl/Helpers/ChargeTopUp.cs
++++ b/PowerControl/Helpers/ChargeTopUp.cs
+@@ -11,6 +11,8 @@ namespace PowerControl.Helpers
+     public class ChargeTopUp
+     {
+         public static readonly TimeSpan StallTime = TimeSpan.FromMinutes(3);
++        // The battery itself reports that it is not charging: no need to wait that long
++        public static readonly TimeSpan IdleTime = TimeSpan.FromMinutes(1);
+         public const uint ProgressMWh = 100;
+         public const int Step = 5;
+         // Seen in the logs of a Steam Deck LCD: charging only starts when the battery
+@@ -62,7 +64,7 @@ namespace PowerControl.Helpers
+         }
+ 
+         // Returns the limit to write now, or null if nothing has to be done
+-        public int? Tick(TimeSpan now, bool onAC, uint remaining, uint full, bool canStart)
++        public int? Tick(TimeSpan now, bool onAC, uint remaining, uint full, bool charging, bool canStart)
+         {
+             if (Limit <= 0 || Limit >= 100)
+                 return null;
+@@ -99,7 +101,8 @@ namespace PowerControl.Helpers
+             if (remaining < reference)
+                 reference = remaining;
+ 
+-            if (now - since < StallTime)
++            // A raised limit always gets the full time to start the charging
++            if (now - since < (Raised == 0 && !charging ? IdleTime : StallTime))
+                 return null;
+ 
+             if (Raised == 0 && !canStart)
