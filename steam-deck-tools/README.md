@@ -135,6 +135,16 @@ Menu tetap menampilkan `?` sebelum batas dipilih, sama seperti versi asli.
   keadaan RTSS dan overlay dicatat setiap kali berubah (`PerformanceOverlay_*.log`).
   Pengaturan RTSS hanya dibaca, tidak diubah.
 
+### `0012-charge-top-up-again.patch` (Power Control)
+
+- Sesudah batas tercapai atau pancingan pengisian menyerah, patch 0007 baru mencoba
+  lagi kalau charger dicabut. Baterai yang turun selagi dicolok (misalnya saat bermain)
+  jadi tertahan. Sekarang dicoba lagi begitu baterai turun 3%.
+- Kurang dari 1% di bawah batas dianggap sudah tercapai, jadi tidak dipancing percuma.
+- Chip baru mengisi kalau baterai lebih dari 10% di bawah batas (terlihat di log
+  perangkat), jadi batas langsung dinaikkan secukupnya, tidak lagi 5% demi 5%.
+- Keadaan baterai dicatat setiap berubah 2% atau charger dicolok/dicabut.
+
 ## Yang tidak berubah
 
 - Driver kernel `inpoutx64` dan semua fitur lain persis seperti aslinya,

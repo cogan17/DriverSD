@@ -14,7 +14,8 @@ void Harus(string nama, object? hasil, object? harapan)
 // Chip mulai mengisi kalau baterai <= batas - selisih, dan berhenti di batas.
 // Mengembalikan persen akhir, persen tertinggi, batas akhir, dan jumlah penulisan.
 (double akhir, double puncak, int batas, int tulis) Jalankan(ChargeTopUp t, double persen, int batas,
-    int selisih, double jam, double persenPerJam = 27, Func<double, bool>? ac = null, Func<double, bool>? boleh = null)
+    int selisih, double jam, double persenPerJam = 27, Func<double, bool>? ac = null, Func<double, bool>? boleh = null,
+    Func<double, double>? turun = null)
 {
     var mengisi = false; var puncak = persen; var tulis = 0;
     for (var d = 0; d < jam * 3600; d += 20)
@@ -22,7 +23,7 @@ void Harus(string nama, object? hasil, object? harapan)
         var colok = ac?.Invoke(d / 3600.0) ?? true;
         if (!colok || persen >= batas) mengisi = false;
         else if (persen <= batas - selisih) mengisi = true;
-        persen += (!colok ? -20 : mengisi ? persenPerJam : -0.05) * 20 / 3600;
+        persen += (!colok ? -20 : mengisi ? persenPerJam : -(turun?.Invoke(d / 3600.0) ?? 0.05)) * 20 / 3600;
         puncak = Math.Max(puncak, persen);
         var nilai = t.Tick(TimeSpan.FromSeconds(d), colok, (uint)(persen / 100 * Penuh), Penuh, boleh?.Invoke(d / 3600.0) ?? true);
         if (nilai is null) continue;
@@ -61,7 +62,20 @@ Harus("dicabut: batas kembali 80", (c.batas, cabut.Raised), (80, 0));
 
 // Tidak ada pengisian sama sekali: menyerah dan batas kembali
 var lemah = Jalankan(Baru(80), 78, 80, 3, 3, persenPerJam: 0);
-Harus("charger lemah: menyerah, batas kembali", (lemah.batas, lemah.tulis), (80, 5));
+Harus("charger lemah: menyerah, batas kembali", (lemah.batas, lemah.tulis), (80, 4));
+
+// Kejadian di perangkat 28 Desember: 89,7% dengan batas 90%, lalu bermain 3 jam sambil dicolok
+// (baterai turun ke 85%), lalu selesai. Dulu baterai tertahan di 85%.
+double Main(double j) => j is > 1 and < 4 ? 4.7 / 3 : 0.05;
+var tahan = Jalankan(Baru(90), 89.7, 90, 11, 4, boleh: j => j is <= 1 or >= 4, turun: Main);
+Harus("89,7% lalu bermain: turun dan belum disentuh", (tahan.akhir < 85.5, tahan.tulis), (true, 0));
+var lanjut = Jalankan(Baru(90), 89.7, 90, 11, 6, boleh: j => j is <= 1 or >= 4, turun: Main);
+Harus("  selesai bermain: naik ke 90%", (Dekat(lanjut.akhir, 90), lanjut.puncak <= 90.3, lanjut.batas), (true, true, 90));
+Harus("  langsung ke batas yang memulai pengisian", lanjut.tulis, 2);
+
+// Menyerah di 78%, lalu baterai turun lagi selagi dicolok: dicoba lagi, tapi tidak terus-menerus
+Harus("menyerah lalu diam dua hari: tidak diulang", Jalankan(Baru(80), 78, 80, 40, 48, turun: _ => 0).tulis, 4);
+Harus("menyerah lalu turun 4%: dicoba sekali lagi", Jalankan(Baru(80), 78, 80, 40, 8, turun: j => j < 4 ? 1 : 0).tulis, 8);
 
 // Selama bermain game tidak mulai, sesudahnya baru jalan
 Harus("sedang bermain: tidak mulai", Jalankan(Baru(80), 78, 80, 3, 2, boleh: _ => false).tulis, 0);

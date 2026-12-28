@@ -33,6 +33,8 @@ Fixes in the custom build (details in
 - **The profile you pick is kept.** If you pick Desktop, starting a game does not switch
   it to X360. To turn off automatic switching completely, set `AutoSwitchProfile` to
   `False` in Steam Controller's Settings.
+- **Charging is retried while the charger stays connected.** If the battery drops by 3% or more,
+  for example while playing, charging starts again after the game is closed.
 - **The FPS overlay shows again alongside the Steam overlay.** If RTSS is installed, DriverSD turns
   off the Direct3D 10 renderer in RTSS (`ProfileTemplates\Global`), as [suggested by the RTSS author](https://forums.guru3d.com/threads/steam-nov-18th-2026-beta-broke-rtss-osd-compatibility.462558).
   As a result the overlay does not show in DirectX 10 games. The original file is kept as `Global.driversd.bak`.

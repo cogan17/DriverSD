@@ -1,0 +1,135 @@
+diff --git a/PowerControl/Helpers/ChargeLimiter.cs b/PowerControl/Helpers/ChargeLimiter.cs
+index f87406c..83cc381 100644
+--- a/PowerControl/Helpers/ChargeLimiter.cs
++++ b/PowerControl/Helpers/ChargeLimiter.cs
+@@ -14,6 +14,8 @@ namespace PowerControl.Helpers
+ 
+         private readonly ChargeTopUp topUp = new ChargeTopUp();
+         private readonly Stopwatch clock = Stopwatch.StartNew();
++        private int loggedPercent = -100;
++        private byte loggedAC;
+         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer() { Interval = IntervalMs };
+ 
+         public ChargeLimiter()
+@@ -60,6 +62,8 @@ namespace PowerControl.Helpers
+                 if (!GetBattery(out var battery))
+                     return;
+ 
++                LogBattery(battery);
++
+                 var wasRaised = topUp.Raised;
+                 var value = topUp.Tick(clock.Elapsed, battery.AcOnLine != 0,
+                     battery.RemainingCapacity, battery.MaxCapacity, !OSDHelpers.IsOSDForeground());
+@@ -76,6 +80,23 @@ namespace PowerControl.Helpers
+             }
+         }
+ 
++        // Only when the charger is (dis)connected or the battery has moved by 2%
++        private void LogBattery(SystemBatteryState battery)
++        {
++            if (battery.MaxCapacity == 0)
++                return;
++
++            var percent = (int)(battery.RemainingCapacity * 100L / battery.MaxCapacity);
++            if (battery.AcOnLine == loggedAC && Math.Abs(percent - loggedPercent) < 2)
++                return;
++
++            loggedAC = battery.AcOnLine;
++            loggedPercent = percent;
++            Log.TraceLine("ChargeLimit: battery={0}/{1} mWh ({2}%), AC={3}, charging={4}, limit={5}%, raised={6}%, armed={7}",
++                battery.RemainingCapacity, battery.MaxCapacity, percent, battery.AcOnLine, battery.Charging,
++                topUp.Limit, topUp.Raised, topUp.Armed);
++        }
++
+         private void Restore(string reason)
+         {
+             try
+diff --git a/PowerControl/Helpers/ChargeTopUp.cs b/PowerControl/Helpers/ChargeTopUp.cs
+index 46287b2..041f175 100644
+--- a/PowerControl/Helpers/ChargeTopUp.cs
++++ b/PowerControl/Helpers/ChargeTopUp.cs
+@@ -13,15 +13,23 @@ namespace PowerControl.Helpers
+         public static readonly TimeSpan StallTime = TimeSpan.FromMinutes(3);
+         public const uint ProgressMWh = 100;
+         public const int Step = 5;
++        // Seen in the logs of a Steam Deck LCD: charging only starts when the battery
++        // is more than 10% below the limit
++        public const int StartGap = 11;
++        // Closer than this counts as reached
++        public const int ReachedGap = 1;
++        // A battery that lost this much while connected gets another top-up
++        public const int RearmDrop = 3;
+ 
+         // Limit picked by the user, 0 if unknown
+         public int Limit { get; private set; }
+         // Raised limit that is active now, 0 if not raised
+         public int Raised { get; private set; }
+-        // One top-up per charger connection, so that the battery does not keep
+-        // cycling around the limit
++        // After a top-up nothing is done until the charger is connected again or the
++        // battery has really dropped, so that it does not keep cycling around the limit
+         public bool Armed { get; private set; }
+ 
++        private uint? disarmedAt;
+         private uint? reference;
+         private TimeSpan since;
+ 
+@@ -38,12 +46,13 @@ namespace PowerControl.Helpers
+         {
+             SetLimit(limit);
+             Raised = 100;
+-            Armed = false;
++            Disarm();
+         }
+ 
+         public void Disarm()
+         {
+             Armed = false;
++            disarmedAt = null;
+         }
+ 
+         public void Restart()
+@@ -64,11 +73,21 @@ namespace PowerControl.Helpers
+                 return Restore();
+             }
+ 
+-            if ((ulong)remaining * 100 >= (ulong)full * (ulong)Limit)
+-                Armed = false;
++            // A raised limit is kept until the battery really is at the limit
++            var reached = Raised == 0 ? Limit - ReachedGap : Limit;
++            if (Armed && (ulong)remaining * 100 >= (ulong)full * (ulong)reached)
++                Disarm();
+ 
+             if (!Armed)
+-                return Restore();
++            {
++                // The battery can drop while connected, for example during a game
++                if (disarmedAt is null || remaining > disarmedAt)
++                    disarmedAt = remaining;
++                if (Raised != 0 || (ulong)(disarmedAt.Value - remaining) * 100 < (ulong)full * RearmDrop ||
++                    (ulong)remaining * 100 > (ulong)full * (ulong)Math.Max(0, Limit - RearmDrop))
++                    return Restore();
++                Restart();
++            }
+ 
+             if (reference is null || remaining >= reference + ProgressMWh)
+             {
+@@ -89,11 +108,16 @@ namespace PowerControl.Helpers
+             if (Raised >= 100)
+             {
+                 // Charger too weak, or something else holds the battery
+-                Armed = false;
++                Disarm();
+                 return Restore();
+             }
+ 
+-            return Math.Min(100, (Raised == 0 ? Limit : Raised) + Step);
++            if (Raised != 0)
++                return Math.Min(100, Raised + Step);
++
++            var percent = (int)Math.Ceiling(remaining * 100.0 / full);
++            var needed = (percent + StartGap + Step - 1) / Step * Step;
++            return Math.Min(100, Math.Max(needed, Limit + Step));
+         }
+ 
+         // Has to be called once the limit returned by Tick() was written

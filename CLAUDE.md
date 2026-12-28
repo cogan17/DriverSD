@@ -250,3 +250,10 @@ setiap mode senyap punya cara cadangan.
   `AturRtss` mematikan `[RendererDirect3D10]` di `ProfileTemplates\Global` RTSS (saran pembuat RTSS)
   supaya keduanya bisa menyala; ini **belum** dikonfirmasi di perangkat.
   RTSS tidak dibawa installer kita; hanya disesuaikan kalau sudah terpasang.
+- Dilaporkan pemilik 2026-12-28 (pre.29): batas 90%, tertahan di 85%. Log: pancingan hanya dicoba pada
+  89,7% (07.19-07.26), menyerah, lalu tidak pernah dicoba lagi sampai log berakhir (11.09) walau ada
+  jeda antar-game. Level 85% sendiri tidak tercatat. Penyebabnya patch 0007 hanya mencoba sekali per
+  colokan charger; diperbaiki di patch 0012 (uji: `batas-cas`). Belum dikonfirmasi di perangkat.
+- Aturan chip LCD menurut semua log 24-28/12: pengisian mulai hanya kalau baterai (dibulatkan) lebih
+  dari 10% di bawah batas. Akibatnya di atas 89,5% pengisian tidak bisa dipancing, juga dengan batas 100%.
+- Patch 0010 bekerja di perangkat: 28/12 `Reset: TDP = 15W` sesudah game ditutup.
