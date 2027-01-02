@@ -32,6 +32,7 @@
 | 📥 **[Full guide](docs/pasang.en.md)** | Preparation, steps and problem fixes |
 | 🧩 **[Drivers & Adrenalin](docs/driver.en.md)** | What gets installed |
 | 🎮 **[Steam Deck Tools](docs/steam-deck-tools.en.md)** | Fan, TDP, charge limit, controller |
+| 🕹️ **[Watch Dogs 2](docs/watch-dogs-2.en.md)** | Crash fix, offline only (no multiplayer) |
 | 🩺 **[Problems & logs](docs/masalah-dan-log.en.md)** | If something goes wrong |
 
 ---

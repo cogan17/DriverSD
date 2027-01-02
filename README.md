@@ -32,6 +32,7 @@
 | 📥 **[Panduan lengkap](docs/pasang.md)** | Persiapan, langkah, dan solusi masalah |
 | 🧩 **[Driver & Adrenalin](docs/driver.md)** | Apa saja yang dipasang |
 | 🎮 **[Steam Deck Tools](docs/steam-deck-tools.md)** | Kipas, TDP, batas cas, controller |
+| 🕹️ **[Watch Dogs 2](docs/watch-dogs-2.md)** | Perbaikan FC, khusus offline (tanpa multiplayer) |
 | 🩺 **[Masalah & log](docs/masalah-dan-log.md)** | Kalau ada yang tidak beres |
 
 ---

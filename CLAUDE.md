@@ -27,10 +27,10 @@ pertama di setiap sesi, atur dan cek dengan `git log -1 --format='%an %ae %cn %c
 - Rilis di GitHub **hanya pre-rilis** (`prerelease: true`). Jangan pernah membuat
   rilis biasa/stabil.
 - Pre-rilis dibuat otomatis oleh `.github/workflows/pre-rilis.yml` setiap kali
-  `Install-SD.ps1`, `launcher/`, `steam-deck-tools/`, atau workflow itu berubah
+  `Install-SD.ps1`, `launcher/`, `steam-deck-tools/`, `game/`, atau workflow itu berubah
   di `Utama` (atau
   dijalankan manual). Isinya `DriverSD.exe`, `DriverSD-Tools.exe`, `DriverSD-Adrenalin.exe`,
-  `DriverSD-Offline.zip`, `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
+  `DriverSD-Offline.zip`, `DriverSD-WatchDogs2.bat`, `SteamDeckTools-0.7.4-driversd-setup.exe`, dan `SHA256SUMS.txt`, dengan tag
   `v1.0.0-pre.<nomor run>`.
 - Versi (tag rilis) tampil di Properties EXE, judul jendela, layar, dan log. Semuanya
   berasal dari `$SdtTag`; `launcher/build.sh` menolak tag yang formatnya tidak dikenal.
@@ -180,6 +180,20 @@ setiap mode senyap punya cara cadangan.
   memunculkan dialog. Sertifikatnya ditambahkan hanya selama pemasangan.
 - Hanya hapus ID `ROOT\ANDROIDUSBDEVICECLASS\*` yang bermasalah; HP asli ber-ID `USB\`.
 - Job `uji-adb` membuat perangkat palsu yang sama lalu menguji online dan offline.
+
+## Watch Dogs 2 (`game/watch-dogs-2/`)
+
+- Permintaan pemilik 2027-01-02, "dengan catatan tidak bisa multiplayer": catatan itu harus tetap
+  ada di panduan, halaman unduh, catatan rilis, dan jendela file-nya.
+- FC (kode keluar 3) direkam dengan ProcDump: `ACCESS_VIOLATION` di `atidxx64.dll` +0x3103b8 (driver
+  31.0.21020.1014), di thread milik driver. DXVK 2.6.2 melewatinya. **Dikonfirmasi pemilik di
+  perangkat**: lancar, juga dengan RTSS dan Steam Deck Tools menyala. Yang dites pemilik adalah
+  langkah terpisahnya; `DriverSD-WatchDogs2.bat` menggabungkannya dan baru diuji di runner.
+- **Jangan naikkan DXVK ke 3.x** (bermasalah dengan RDNA2 di Windows) atau 2.7 (butuh
+  `VK_KHR_maintenance5`, belum dicek di driver ini).
+- Jangan memakai berkas `WD2_GamerProfile.xml` utuh: isinya milik pengguna. Yang diubah hanya atributnya.
+- Windows pemilik tidak punya layanan `WerSvc`, jadi crash program tidak tercatat di Event Viewer.
+- Uji: `.github/uji/uji-wd2.ps1` (folder game tiruan, DXVK sungguhan diunduh).
 
 ## Status dan ringkasan (hasil audit pre.20)
 

@@ -28,5 +28,6 @@
 
 <p align="center">
   Just one part: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.33/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.33/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
+  <br>Game: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.33/DriverSD-WatchDogs2.bat">Watch Dogs 2 fix</a> (offline only, no multiplayer) &nbsp;·&nbsp; <a href="watch-dogs-2.en.md">Its guide</a>
   <br><a href="../README.en.md">← Front page</a> &nbsp;·&nbsp; <a href="pasang.en.md">Full guide</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">All versions</a>
 </p>

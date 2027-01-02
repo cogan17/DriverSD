@@ -10,6 +10,7 @@ on:
       - Install-SD.ps1
       - launcher/**
       - steam-deck-tools/**
+      - game/**
       - .github/workflows/pre-rilis.yml
   workflow_dispatch:
     inputs:
@@ -248,6 +249,10 @@ jobs:
         timeout-minutes: 5
         run: .\.github\uji\uji-fungsi.ps1
 
+      - name: Perbaikan Watch Dogs 2 dengan folder game tiruan
+        timeout-minutes: 5
+        run: .\.github\uji\uji-wd2.ps1
+
       - name: Hapus perangkat palsu dan pasang driver Google
         timeout-minutes: 5
         run: |
@@ -357,6 +362,10 @@ jobs:
           unzip -tq DriverSD-Offline.zip
           unzip -l DriverSD-Offline.zip
 
+      # Semua file artefak harus sejajar supaya nama di rilis tidak memuat folder
+      - name: Salin file perbaikan game
+        run: cp game/watch-dogs-2/DriverSD-WatchDogs2.bat .
+
       - uses: actions/upload-artifact@v4
         with:
           name: rilis
@@ -365,6 +374,7 @@ jobs:
             DriverSD-Tools.exe
             DriverSD-Adrenalin.exe
             DriverSD-Offline.zip
+            DriverSD-WatchDogs2.bat
             ${{ env.SDT_FILE }}
           if-no-files-found: error
           compression-level: 0
@@ -457,7 +467,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v1.0.0-pre.${{ github.run_number }}
         run: |
-          sha256sum DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip "$SDT_FILE" > SHA256SUMS.txt
+          sha256sum DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip DriverSD-WatchDogs2.bat "$SDT_FILE" > SHA256SUMS.txt
           cat > catatan.md <<CATATAN
           ### 🇮🇩 Bahasa Indonesia
 
@@ -469,6 +479,7 @@ jobs:
           | **DriverSD-Offline.zip** | **Sudah di dalam:** 6 driver Valve (APU, Wi-Fi, Bluetooth, kartu SD, 2 audio) + Steam Deck Tools. **Belum di dalam:** Adrenalin dan driver Android (ADB); jalankan \`Unduh-Adrenalin.bat\` dan \`Unduh-ADB.bat\` dulu di PC berinternet |
           | **DriverSD-Tools.exe** | Steam Deck Tools saja |
           | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin saja (driver APU dari Valve harus sudah terpasang) |
+          | **DriverSD-WatchDogs2.bat** | Perbaikan Watch Dogs 2 (Steam) yang FC. Hanya offline, **tidak bisa multiplayer**. [Panduan](https://github.com/cogan17/DriverSD/blob/Utama/docs/watch-dogs-2.md) |
           | ${SDT_FILE} | Dipakai otomatis oleh DriverSD |
 
           Klik dua kali, setujui UAC, tunggu sampai selesai, lalu restart. Untuk versi offline, ekstrak dulu semua isi ZIP. Siapkan ruang kosong sekitar 6 GB. Sesudah restart, \`DriverSD.exe -Cek\` memeriksa hasilnya.
@@ -488,6 +499,7 @@ jobs:
           | **DriverSD-Offline.zip** | **Included:** 6 Valve drivers (APU, Wi-Fi, Bluetooth, SD card, 2 audio) + Steam Deck Tools. **Not included:** Adrenalin and the Android (ADB) driver; run \`Unduh-Adrenalin.bat\` and \`Unduh-ADB.bat\` on a PC with internet first |
           | **DriverSD-Tools.exe** | Steam Deck Tools only |
           | **DriverSD-Adrenalin.exe** | AMD Software Adrenalin only (Valve's APU driver must already be installed) |
+          | **DriverSD-WatchDogs2.bat** | Fix for Watch Dogs 2 (Steam) closing by itself. Offline only, **no multiplayer**. [Guide](https://github.com/cogan17/DriverSD/blob/Utama/docs/watch-dogs-2.en.md) |
           | ${SDT_FILE} | Used automatically by DriverSD |
 
           Double-click, accept UAC, wait until it finishes, then restart. For the offline version, extract the whole ZIP first. Have about 6 GB of free space. After the restart, \`DriverSD.exe -Cek\` checks the result.
@@ -500,7 +512,7 @@ jobs:
           Steam Deck Tools ${SDT_TAG}: dimodifikasi dari karya / modified from the work of Kamil Trzcinski (ayufan), CC BY-NC-SA 4.0. [Perubahan / Changes](https://github.com/cogan17/DriverSD/blob/Utama/steam-deck-tools/README.md)
           Commit: ${GITHUB_SHA}
           CATATAN
-          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip "$SDT_FILE" SHA256SUMS.txt \
+          gh release create "$TAG" DriverSD.exe DriverSD-Tools.exe DriverSD-Adrenalin.exe DriverSD-Offline.zip DriverSD-WatchDogs2.bat "$SDT_FILE" SHA256SUMS.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "DriverSD $TAG" --notes-file catatan.md
 

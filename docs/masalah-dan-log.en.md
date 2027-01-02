@@ -12,6 +12,7 @@ the [Full guide](pasang.en.md#problems-seen-so-far-and-how-to-fix-them).
 | SD card is not readable | Cards formatted by SteamOS (ext4) cannot be read by Windows |
 | Charge Limit shows `?` after you pick a value | Send the Steam Deck Tools log |
 | Pointer moves by itself in the Desktop profile | Close Steam completely. If it still moves, raise `DesktopJoystickDeadzone` in Steam Controller's Settings |
+| Watch Dogs 2 closes by itself | [Watch Dogs 2 fix](watch-dogs-2.en.md), offline only |
 
 ## Log locations
 

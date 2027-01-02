@@ -28,5 +28,6 @@
 
 <p align="center">
   Hanya satu bagian: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.33/DriverSD-Tools.exe">Steam Deck Tools</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.33/DriverSD-Adrenalin.exe">AMD Adrenalin</a>
+  <br>Game: <a href="https://github.com/cogan17/DriverSD/releases/download/v1.0.0-pre.33/DriverSD-WatchDogs2.bat">perbaikan Watch Dogs 2</a> (offline saja, tidak bisa multiplayer) &nbsp;·&nbsp; <a href="watch-dogs-2.md">Panduannya</a>
   <br><a href="../README.md">← Halaman depan</a> &nbsp;·&nbsp; <a href="pasang.md">Panduan lengkap</a> &nbsp;·&nbsp; <a href="https://github.com/cogan17/DriverSD/releases">Semua versi</a>
 </p>
