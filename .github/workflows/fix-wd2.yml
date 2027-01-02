@@ -1,0 +1,116 @@
+# Uji dan terbitkan perbaikan Watch Dogs 2, terpisah dari rilis driver (pre-rilis.yml).
+# Aturan repo: rilis hanya boleh pre-rilis, jangan ubah menjadi rilis biasa.
+name: Fix WD 2
+
+on:
+  push:
+    branches: [Utama]
+    paths:
+      - game/watch-dogs-2/Fix-WD2.bat
+      - .github/uji/uji-wd2.ps1
+      - .github/workflows/fix-wd2.yml
+  workflow_dispatch:
+    inputs:
+      rilis:
+        description: Terbitkan pre-rilis (matikan untuk uji saja)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fix-wd2
+  cancel-in-progress: false
+
+env:
+  TAG: wd2-pre.${{ github.run_number }}
+
+jobs:
+  uji:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            game
+            .github/uji
+
+      - name: Uji dengan folder game tiruan dan DXVK sungguhan
+        shell: powershell
+        run: .\.github\uji\uji-wd2.ps1
+
+  rilis:
+    needs: uji
+    if: github.event_name != 'workflow_dispatch' || inputs.rilis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: game
+
+      - name: Unggah pre-rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp game/watch-dogs-2/Fix-WD2.bat .
+          HASH=$(sha256sum Fix-WD2.bat | cut -d' ' -f1)
+          URL=https://github.com/$GITHUB_REPOSITORY/blob/Utama/game/watch-dogs-2
+          cat > catatan.md <<CATATAN
+          ### 🇮🇩 Bahasa Indonesia
+
+          Perbaikan untuk **Watch Dogs 2 (Steam)** yang menutup sendiri (FC) di Steam Deck **LCD** dengan Windows.
+
+          > **Tidak bisa multiplayer.** Hanya untuk main sendiri (offline). Ini perbaikan game, **bukan driver**.
+
+          1. Di Steam, isi **Launch Options** Watch Dogs 2 dengan \`-eac_launcher\`.
+          2. Unduh dan klik dua kali **Fix-WD2.bat**, lalu tunggu sampai **SELESAI** (butuh internet).
+          3. Buka gamenya. Pertama kali, layar bisa hitam agak lama.
+
+          Untuk melepasnya, buka file yang sama, ketik **L**, lalu ENTER.
+
+          📖 [Panduan]($URL/README.md)
+
+          ---
+
+          ### 🇬🇧 English
+
+          A fix for **Watch Dogs 2 (Steam)** closing by itself on the Steam Deck **LCD** with Windows.
+
+          > **No multiplayer.** Single player (offline) only. This is a game fix, **not a driver**.
+
+          1. In Steam, set the **Launch Options** of Watch Dogs 2 to \`-eac_launcher\`.
+          2. Download and double-click **Fix-WD2.bat**, then wait for **SELESAI** (done). Needs internet.
+          3. Start the game. The first time, the screen can stay black for a while.
+
+          To remove it, open the same file, type **L**, then press ENTER.
+
+          📖 [Guide]($URL/README.en.md)
+
+          ---
+
+          SHA256 Fix-WD2.bat: \`$HASH\`
+          CATATAN
+          gh release create "$TAG" Fix-WD2.bat --prerelease --target "$GITHUB_SHA" \
+            --title "Fix WD 2 (Watch Dogs 2) $TAG" --notes-file catatan.md
+
+      - name: Arahkan panduan ke rilis ini
+        run: |
+          set -euo pipefail
+          rm -f Fix-WD2.bat catatan.md
+          F="game/watch-dogs-2/README.md game/watch-dogs-2/README.en.md"
+          git config user.name cogan17
+          git config user.email 79615344+cogan17@users.noreply.github.com
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth 1 origin Utama
+            git reset -q --hard origin/Utama
+            sed -i -E "s/wd2-pre\.[0-9]+/$TAG/g" $F
+            if git diff --quiet; then echo 'sudah benar'; exit 0; fi
+            git commit -q -m "Panduan WD 2: $TAG" $F
+            if git push -q origin HEAD:Utama; then exit 0; fi
+            sleep 5
+          done
+          exit 1
