@@ -30,8 +30,16 @@ Steam Deck Tools menyala.
 |------|--------|-----------|
 | [**Fix-WD2.bat**](https://github.com/cogan17/DriverSD/releases/download/wd2-pre.1/Fix-WD2.bat) | **Wajib** | Perbaikannya. Bagian lain yang dibutuhkan diunduh sendiri |
 | DXVK 2.6.2 (10 MB) | Otomatis | Diunduh dari [GitHub resminya](https://github.com/doitsujin/dxvk/releases/tag/v2.6.2) dan dicek SHA256-nya |
-| [Fusion Fix](https://fusionfix.io/games/watchdogs2) | Opsional | Melewati logo pembuka. Terpasang di perangkat uji, tapi bukan yang menghilangkan FC |
+| [Fusion Fix](https://fusionfix.io/games/watchdogs2) | Opsional | Melewati logo pembuka. Terpasang di perangkat uji, tapi bukan yang menghilangkan FC. **Jangan dipasang kalau mau memakai ScriptHook**, lihat di bawah |
 | [DriverSD](../../docs/unduh.md) | Kalau belum | Driver grafis Steam Deck LCD harus sudah terpasang |
+
+> [!WARNING]
+> **Mau memakai menu cheat atau mod ScriptHook? Jangan pasang Fusion Fix.** Keduanya memakai nama file yang
+> sama, `dinput8.dll`, jadi hanya bisa pilih salah satu. Kalau Fusion Fix sudah terpasang, pindahkan dulu
+> `dinput8.dll` miliknya dari folder `bin`. `Fix-WD2.bat` memakai nama file lain, jadi tidak bentrok.
+>
+> Menu cheat untuk PC dan Steam Deck: [CoganWD2](https://github.com/cogan17/ModGame/tree/Utama/ModWD2)
+> (belum diuji di game). Selesaikan perbaikan ini dulu, pastikan game lancar, baru pasang menunya.
 
 ## Langkah
 
