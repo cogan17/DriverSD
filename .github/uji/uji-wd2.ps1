@@ -1,7 +1,7 @@
-# Menguji game/watch-dogs-2/DriverSD-WatchDogs2.bat di Windows dengan folder game tiruan
+# Menguji game/watch-dogs-2/Fix-WD2.bat di Windows dengan folder game tiruan
 # dan DXVK yang sungguhan diunduh. Gamenya sendiri tidak ada di runner.
 $ErrorActionPreference = 'Stop'
-$bat = Join-Path $PSScriptRoot '..\..\game\watch-dogs-2\DriverSD-WatchDogs2.bat' | Resolve-Path | ForEach-Object Path
+$bat = Join-Path $PSScriptRoot '..\..\game\watch-dogs-2\Fix-WD2.bat' | Resolve-Path | ForEach-Object Path
 $akar = Join-Path $env:TEMP 'Steam Tiruan'
 $bin = Join-Path $akar 'Pustaka\steamapps\common\Watch_Dogs2\bin'
 $dok = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Watch_Dogs 2'

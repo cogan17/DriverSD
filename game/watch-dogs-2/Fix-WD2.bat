@@ -1,8 +1,8 @@
 @echo off
-:: DriverSD - perbaikan Watch Dogs 2 (Steam) untuk Steam Deck LCD di Windows.
+:: Fix WD 2 - perbaikan Watch Dogs 2 (Steam) untuk Steam Deck LCD di Windows.
 :: Hanya untuk main sendiri (offline). TIDAK BISA multiplayer.
 :: Klik dua kali untuk memasang atau memperbaiki. Buka lagi untuk melepas.
-title DriverSD - Watch Dogs 2
+title Fix WD 2
 set "WD2_FILE=%~f0"
 if "%~1"=="admin" goto mulai
 set "WD2_PILIH=%~1"
@@ -140,7 +140,7 @@ function Lepas {
 }
 
 try {
-    Write-Host 'DriverSD - Watch Dogs 2 (Steam)'
+    Write-Host 'Fix WD 2 - Watch Dogs 2 (Steam)'
     Write-Host 'PENTING: hanya untuk main sendiri (offline). Tidak bisa multiplayer.'
     Write-Host ''
     $bin = CariBin
@@ -151,7 +151,7 @@ try {
     $dbg = Join-Path $bin 'DbgHelp.dll'
     $dbgLama = Join-Path $bin 'DbgHelp.dll_'
     $profil = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Watch_Dogs 2\WD2_GamerProfile.xml'
-    $cadangan = $profil -replace '\.xml$', '.sebelum-driversd.xml'
+    $cadangan = $profil -replace '\.xml$', '.sebelum-fix-wd2.xml'
 
     $pilih = "$env:WD2_PILIH"
     if (-not $pilih -and (Test-Path -LiteralPath $tanda)) {

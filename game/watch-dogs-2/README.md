@@ -1,6 +1,20 @@
-# Watch Dogs 2 di Steam Deck LCD
+<h1 align="center">Fix WD 2 · Watch Dogs 2</h1>
 
-[← Halaman depan](../README.md) · [English](watch-dogs-2.en.md)
+<p align="center">
+  Perbaikan FC Watch Dogs 2 (Steam) di Steam Deck <b>LCD</b>
+</p>
+
+<p align="center">
+  <b><img src="https://flagcdn.com/24x18/id.png" width="22" alt=""> Bahasa Indonesia</b> &nbsp;·&nbsp; <a href="README.en.md"><img src="https://flagcdn.com/24x18/gb.png" width="22" alt=""> English</a>
+</p>
+
+<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/wd2-pre.1/Fix-WD2.bat">⬇️ Unduh Fix-WD2.bat</a></h3>
+
+<p align="center">
+  Versi <code>wd2-pre.1</code> &nbsp;·&nbsp; Pre-Release &nbsp;·&nbsp; <a href="../../README.md">← Halaman depan</a>
+</p>
+
+---
 
 > [!IMPORTANT]
 > **Hanya untuk main sendiri (offline). Tidak bisa multiplayer.** Perbaikan ini mematikan Easy
@@ -14,10 +28,10 @@ Steam Deck Tools menyala.
 
 | File | Perlu? | Untuk apa |
 |------|--------|-----------|
-| [**DriverSD-WatchDogs2.bat**](unduh.md) | **Wajib** | Perbaikannya. Bagian lain yang dibutuhkan diunduh sendiri |
+| [**Fix-WD2.bat**](https://github.com/cogan17/DriverSD/releases/download/wd2-pre.1/Fix-WD2.bat) | **Wajib** | Perbaikannya. Bagian lain yang dibutuhkan diunduh sendiri |
 | DXVK 2.6.2 (10 MB) | Otomatis | Diunduh dari [GitHub resminya](https://github.com/doitsujin/dxvk/releases/tag/v2.6.2) dan dicek SHA256-nya |
 | [Fusion Fix](https://fusionfix.io/games/watchdogs2) | Opsional | Melewati logo pembuka. Terpasang di perangkat uji, tapi bukan yang menghilangkan FC |
-| [DriverSD](unduh.md) | Kalau belum | Driver grafis Steam Deck LCD harus sudah terpasang |
+| [DriverSD](../../docs/unduh.md) | Kalau belum | Driver grafis Steam Deck LCD harus sudah terpasang |
 
 ## Langkah
 
@@ -30,7 +44,7 @@ Steam Deck Tools menyala.
 
    Di halaman yang sama, matikan **Steam Overlay**.
 3. Di Ubisoft Connect, buka **Settings** dan matikan overlay dalam game.
-4. Klik dua kali `DriverSD-WatchDogs2.bat`, pilih **Yes**, dan tunggu sampai **SELESAI**. Butuh internet.
+4. Klik dua kali `Fix-WD2.bat`, pilih **Yes**, dan tunggu sampai **SELESAI**. Butuh internet.
 5. Buka gamenya. **Pertama kali, layar bisa hitam agak lama** selama pointer masih bisa digerakkan. Tunggu saja.
 6. Di pengaturan grafis game, atur **FPS Limit** ke **30** dan biarkan mode layar **Borderless**.
 
@@ -44,8 +58,8 @@ Awalnya game bisa tersendat di tempat baru karena efek grafisnya sedang disiapka
 | `DbgHelp.dll` di folder itu | Diganti nama menjadi `DbgHelp.dll_`, supaya game memakai versi Windows yang lebih baru |
 | `WD2_GamerProfile.xml` | Borderless, V-Sync mati, `DeferredFxQuality="pc"`, kualitas Custom (sebagian besar medium), Depth of Field dan Motion Blur mati |
 
-Driver dan Windows tidak diubah. Pengaturan asli dicadangkan di sebelahnya dengan nama
-`WD2_GamerProfile.sebelum-driversd.xml`.
+**Ini bukan driver.** Driver dan Windows tidak diubah. Pengaturan asli dicadangkan di sebelahnya dengan nama
+`WD2_GamerProfile.sebelum-fix-wd2.xml`.
 
 ## Kenapa game-nya FC
 
@@ -57,7 +71,7 @@ tidak dipakai lagi.
 
 | Masalah | Coba ini |
 |---------|----------|
-| FC lagi sesudah update atau **Verify integrity** di Steam | Buka `DriverSD-WatchDogs2.bat` lagi, lalu tekan ENTER |
+| FC lagi sesudah update atau **Verify integrity** di Steam | Buka `Fix-WD2.bat` lagi, lalu tekan ENTER |
 | FC lagi sesudah mode layar diganti ke Fullscreen | Sama seperti di atas |
 | Patah-patah sesudah memilih preset seperti High atau Ultra | Sama seperti di atas |
 | Layar hitam lebih dari 10 menit | Tutup game, matikan RTSS dan overlay lain, lalu coba lagi |
@@ -65,5 +79,5 @@ tidak dipakai lagi.
 
 ## Melepas
 
-Buka `DriverSD-WatchDogs2.bat` lagi, ketik **L**, lalu ENTER. Pengaturan game kembali seperti sebelum
+Buka `Fix-WD2.bat` lagi, ketik **L**, lalu ENTER. Pengaturan game kembali seperti sebelum
 perbaikan dipasang. Kalau ingin main online lagi, hapus juga `-eac_launcher` di Steam dan lepas Fusion Fix.

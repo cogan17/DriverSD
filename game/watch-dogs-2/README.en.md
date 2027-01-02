@@ -1,6 +1,20 @@
-# Watch Dogs 2 on the Steam Deck LCD
+<h1 align="center">Fix WD 2 · Watch Dogs 2</h1>
 
-[← Front page](../README.en.md) · [Bahasa Indonesia](watch-dogs-2.md)
+<p align="center">
+  Crash fix for Watch Dogs 2 (Steam) on the Steam Deck <b>LCD</b>
+</p>
+
+<p align="center">
+  <a href="README.md"><img src="https://flagcdn.com/24x18/id.png" width="22" alt=""> Bahasa Indonesia</a> &nbsp;·&nbsp; <b><img src="https://flagcdn.com/24x18/gb.png" width="22" alt=""> English</b>
+</p>
+
+<h3 align="center"><a href="https://github.com/cogan17/DriverSD/releases/download/wd2-pre.1/Fix-WD2.bat">⬇️ Download Fix-WD2.bat</a></h3>
+
+<p align="center">
+  Version <code>wd2-pre.1</code> &nbsp;·&nbsp; Pre-Release &nbsp;·&nbsp; <a href="../../README.en.md">← Front page</a>
+</p>
+
+---
 
 > [!IMPORTANT]
 > **Single player (offline) only. No multiplayer.** This fix turns Easy Anti-Cheat off for this
@@ -14,10 +28,10 @@ and Steam Deck Tools running.
 
 | File | Needed? | What for |
 |------|---------|----------|
-| [**DriverSD-WatchDogs2.bat**](unduh.en.md) | **Required** | The fix. It downloads whatever else it needs |
+| [**Fix-WD2.bat**](https://github.com/cogan17/DriverSD/releases/download/wd2-pre.1/Fix-WD2.bat) | **Required** | The fix. It downloads whatever else it needs |
 | DXVK 2.6.2 (10 MB) | Automatic | Downloaded from its [official GitHub](https://github.com/doitsujin/dxvk/releases/tag/v2.6.2) and checked against its SHA256 |
 | [Fusion Fix](https://fusionfix.io/games/watchdogs2) | Optional | Skips the intro logos. It was installed on the test device, but it is not what stopped the crash |
-| [DriverSD](unduh.en.md) | If missing | The Steam Deck LCD graphics driver must already be installed |
+| [DriverSD](../../docs/unduh.en.md) | If missing | The Steam Deck LCD graphics driver must already be installed |
 
 ## Steps
 
@@ -30,7 +44,7 @@ and Steam Deck Tools running.
 
    On the same page, turn off the **Steam Overlay**.
 3. In Ubisoft Connect, open **Settings** and turn off the in-game overlay.
-4. Double-click `DriverSD-WatchDogs2.bat`, choose **Yes**, and wait for **SELESAI** (done). Needs internet.
+4. Double-click `Fix-WD2.bat`, choose **Yes**, and wait for **SELESAI** (done). Needs internet.
 5. Start the game. **The first time, the screen can stay black for a while** with the pointer still moving. Just wait.
 6. In the game's graphics settings, set **FPS Limit** to **30** and keep the window mode on **Borderless**.
 
@@ -44,8 +58,8 @@ The game can hitch in new places at first while its graphics effects are being p
 | `DbgHelp.dll` in that folder | Renamed to `DbgHelp.dll_`, so the game uses the newer one in Windows |
 | `WD2_GamerProfile.xml` | Borderless, V-Sync off, `DeferredFxQuality="pc"`, Custom quality (mostly medium), Depth of Field and Motion Blur off |
 
-Your driver and Windows are not changed. The original settings are backed up next to the file as
-`WD2_GamerProfile.sebelum-driversd.xml`.
+**This is not a driver.** Your driver and Windows are not changed. The original settings are backed up next to the file as
+`WD2_GamerProfile.sebelum-fix-wd2.xml`.
 
 ## Why the game crashed
 
@@ -56,7 +70,7 @@ anti-cheat or an overlay. DXVK runs the game through Vulkan, so that part of the
 
 | Problem | Try this |
 |---------|----------|
-| Crashes again after an update or **Verify integrity** in Steam | Open `DriverSD-WatchDogs2.bat` again and press ENTER |
+| Crashes again after an update or **Verify integrity** in Steam | Open `Fix-WD2.bat` again and press ENTER |
 | Crashes again after switching the window mode to Fullscreen | Same as above |
 | Stutters after picking a preset such as High or Ultra | Same as above |
 | Black screen for more than 10 minutes | Close the game, turn off RTSS and other overlays, then try again |
@@ -64,5 +78,5 @@ anti-cheat or an overlay. DXVK runs the game through Vulkan, so that part of the
 
 ## Removing it
 
-Open `DriverSD-WatchDogs2.bat` again, type **L**, then press ENTER. The game settings go back to what they
+Open `Fix-WD2.bat` again, type **L**, then press ENTER. The game settings go back to what they
 were before the fix. To play online again, also remove `-eac_launcher` in Steam and uninstall Fusion Fix.

@@ -13,27 +13,40 @@
 </p>
 
 <p align="center">
-  <a href="docs/unduh.md"><b>⬇️ Unduh</b></a>
+  <a href="#sd"><b>🎮 SD · Driver Steam Deck</b></a>
   &nbsp;·&nbsp;
-  <a href="docs/pasang.md"><b>📖 Panduan</b></a>
-  &nbsp;·&nbsp;
-  <a href="docs/masalah-dan-log.md"><b>🩺 Masalah & Log</b></a>
+  <a href="#wd2"><b>🕹️ WD 2 · Watch Dogs 2</b></a>
 </p>
+
+<a name="sd"></a>
+
+### 🎮 SD · Driver Steam Deck
 
 > [!WARNING]
 > Hanya untuk Steam Deck **LCD**, bukan OLED. Steam Deck Tools bisa memicu anti-cheat di game online, [baca dulu](docs/steam-deck-tools.md#penting-untuk-game-online).
 
+|   |   |
+|---|---|
+| ⬇️ **[Unduh](docs/unduh.md)** | Versi online atau offline |
+| 📥 **[Panduan lengkap](docs/pasang.md)** | Persiapan, langkah, dan solusi masalah |
+| 🧩 **[Driver & Adrenalin](docs/driver.md)** | Apa saja yang dipasang |
+| 🛠️ **[Steam Deck Tools](docs/steam-deck-tools.md)** | Kipas, TDP, batas cas, controller |
+| 🩺 **[Masalah & log](docs/masalah-dan-log.md)** | Kalau ada yang tidak beres |
+
 ---
 
-### 📖 Panduan
+<a name="wd2"></a>
+
+### 🕹️ WD 2 · Fix Watch Dogs 2
+
+> [!IMPORTANT]
+> Hanya untuk main sendiri (offline), **tidak bisa multiplayer**. Ini perbaikan game, bukan driver.
 
 |   |   |
 |---|---|
-| 📥 **[Panduan lengkap](docs/pasang.md)** | Persiapan, langkah, dan solusi masalah |
-| 🧩 **[Driver & Adrenalin](docs/driver.md)** | Apa saja yang dipasang |
-| 🎮 **[Steam Deck Tools](docs/steam-deck-tools.md)** | Kipas, TDP, batas cas, controller |
-| 🕹️ **[Watch Dogs 2](docs/watch-dogs-2.md)** | Perbaikan FC, khusus offline (tanpa multiplayer) |
-| 🩺 **[Masalah & log](docs/masalah-dan-log.md)** | Kalau ada yang tidak beres |
+| ⬇️ **[Unduh](game/watch-dogs-2/README.md)** | Satu file, sekali klik |
+| 📥 **[Panduan](game/watch-dogs-2/README.md#yang-perlu-diunduh)** | File yang dibutuhkan dan langkahnya |
+| 🩺 **[Kalau ada masalah](game/watch-dogs-2/README.md#kalau-ada-masalah)** | FC lagi, patah-patah, layar hitam |
 
 ---
 

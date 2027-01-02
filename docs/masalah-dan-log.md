@@ -12,7 +12,6 @@ Kasus lain beserta langkahnya, termasuk ADB dan tanda seru di Device Manager, ad
 | Kartu SD tidak terbaca | Kartu yang diformat SteamOS (ext4) memang tidak bisa dibaca Windows |
 | Charge Limit menampilkan `?` sesudah dipilih | Kirim log Steam Deck Tools |
 | Pointer jalan sendiri di profil Desktop | Tutup Steam sepenuhnya. Kalau masih, naikkan `DesktopJoystickDeadzone` di Settings Steam Controller |
-| Watch Dogs 2 menutup sendiri (FC) | [Perbaikan Watch Dogs 2](watch-dogs-2.md), khusus offline |
 
 ## Lokasi log
 

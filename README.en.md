@@ -13,27 +13,40 @@
 </p>
 
 <p align="center">
-  <a href="docs/unduh.en.md"><b>⬇️ Download</b></a>
+  <a href="#sd"><b>🎮 SD · Steam Deck drivers</b></a>
   &nbsp;·&nbsp;
-  <a href="docs/pasang.en.md"><b>📖 Guide</b></a>
-  &nbsp;·&nbsp;
-  <a href="docs/masalah-dan-log.en.md"><b>🩺 Problems & Logs</b></a>
+  <a href="#wd2"><b>🕹️ WD 2 · Watch Dogs 2</b></a>
 </p>
+
+<a name="sd"></a>
+
+### 🎮 SD · Steam Deck drivers
 
 > [!WARNING]
 > For the Steam Deck **LCD** only, not the OLED. Steam Deck Tools can trigger anti-cheat in online games, [read this first](docs/steam-deck-tools.en.md#important-for-online-games).
 
+|   |   |
+|---|---|
+| ⬇️ **[Download](docs/unduh.en.md)** | Online or offline version |
+| 📥 **[Full guide](docs/pasang.en.md)** | Preparation, steps, and fixes |
+| 🧩 **[Drivers & Adrenalin](docs/driver.en.md)** | What gets installed |
+| 🛠️ **[Steam Deck Tools](docs/steam-deck-tools.en.md)** | Fan, TDP, charge limit, controller |
+| 🩺 **[Problems & logs](docs/masalah-dan-log.en.md)** | If something is not right |
+
 ---
 
-### 📖 User Guide
+<a name="wd2"></a>
+
+### 🕹️ WD 2 · Watch Dogs 2 fix
+
+> [!IMPORTANT]
+> Single player (offline) only, **no multiplayer**. This is a game fix, not a driver.
 
 |   |   |
 |---|---|
-| 📥 **[Full guide](docs/pasang.en.md)** | Preparation, steps and problem fixes |
-| 🧩 **[Drivers & Adrenalin](docs/driver.en.md)** | What gets installed |
-| 🎮 **[Steam Deck Tools](docs/steam-deck-tools.en.md)** | Fan, TDP, charge limit, controller |
-| 🕹️ **[Watch Dogs 2](docs/watch-dogs-2.en.md)** | Crash fix, offline only (no multiplayer) |
-| 🩺 **[Problems & logs](docs/masalah-dan-log.en.md)** | If something goes wrong |
+| ⬇️ **[Download](game/watch-dogs-2/README.en.md)** | One file, one click |
+| 📥 **[Guide](game/watch-dogs-2/README.en.md#what-to-download)** | What you need and the steps |
+| 🩺 **[If something goes wrong](game/watch-dogs-2/README.en.md#if-something-goes-wrong)** | Crashes, stutter, black screen |
 
 ---
 
