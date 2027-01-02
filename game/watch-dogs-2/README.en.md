@@ -30,8 +30,16 @@ and Steam Deck Tools running.
 |------|---------|----------|
 | [**Fix-WD2.bat**](https://github.com/cogan17/DriverSD/releases/download/wd2-pre.1/Fix-WD2.bat) | **Required** | The fix. It downloads whatever else it needs |
 | DXVK 2.6.2 (10 MB) | Automatic | Downloaded from its [official GitHub](https://github.com/doitsujin/dxvk/releases/tag/v2.6.2) and checked against its SHA256 |
-| [Fusion Fix](https://fusionfix.io/games/watchdogs2) | Optional | Skips the intro logos. It was installed on the test device, but it is not what stopped the crash |
+| [Fusion Fix](https://fusionfix.io/games/watchdogs2) | Optional | Skips the intro logos. It was installed on the test device, but it is not what stopped the crash. **Skip it if you want to use ScriptHook**, see below |
 | [DriverSD](../../docs/unduh.en.md) | If missing | The Steam Deck LCD graphics driver must already be installed |
+
+> [!WARNING]
+> **Planning to use a cheat menu or any ScriptHook mod? Leave Fusion Fix out.** Both ship a file called
+> `dinput8.dll`, so the game can only load one of them. If Fusion Fix is already there, move its
+> `dinput8.dll` out of the `bin` folder first. `Fix-WD2.bat` uses other file names and does not clash.
+>
+> Cheat menu for PC and Steam Deck: [CoganWD2](https://github.com/cogan17/ModGame/blob/Utama/ModWD2/README.en.md)
+> (not tested in the game yet). Apply this fix first, check that the game runs, then add the menu.
 
 ## Steps
 
